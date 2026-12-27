@@ -8853,7 +8853,10 @@ function _nominaConceptosFijos(rol, anio, mes){
   }
   if(mes===12){
     var fracNavidad = ventanaPaga(12);
-    fijos.push({label:'Paga Extra (Navidad)'+(fracNavidad<1?' · prorrateada':''), val:Math.round(salarioBaseProp*fracNavidad*100)/100});
+    // CAMBIO — Confirmado por Alex: la Paga de Navidad se cobra en una NÓMINA APARTE (las de
+    // Verano y Otoño sí van con la nómina normal). No se suma a los fijos del mes: se guarda
+    // aparte en fijos.pagaAparte para enseñarla separada.
+    fijos.pagaAparte = {label:'Paga Extra (Navidad)'+(fracNavidad<1?' · prorrateada':''), val:Math.round(salarioBaseProp*fracNavidad*100)/100};
   }
   return fijos;
 }
@@ -9911,6 +9914,9 @@ function renderNominaPublica(){
     html += '<div class="ns-row"><span class="ns-row-lbl">'+f.label+'</span><span class="ns-row-val">'+f.val.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €</span></div>';
   });
   html += '</div>';
+  if(fijos.pagaAparte){
+    html += '<div style="margin-top:8px;font-size:12px;color:var(--tx2);line-height:1.45">🎄 La <b>Paga de Navidad</b> no está aquí: se cobra en una <b>nómina aparte</b> (la ves al final).</div>';
+  }
   if(!tieneCAPH){
     html += '<div class="nom-caph-hint" onclick="goP(\'ajustes\');abrirAjEconomia()">'
       + '¿Tienes <b>Complemento Ad Personam (CAPH)</b>? Actívalo y ponlo desde <u>Ajustes → Economía</u> y aparecerá aquí.'
@@ -9955,6 +9961,20 @@ function renderNominaPublica(){
     + '<div class="ns-final-val" id="nompub-neto-val">'+neto.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €</div>'
     + '</div></div></div>';
 
+  // NUEVO — Paga de Navidad en nómina aparte (Alex): no entra en el total de arriba
+  if(fijos.pagaAparte){
+    var _pa=fijos.pagaAparte, _paIrpf=Math.round(_pa.val*mv.irpfPct/100*100)/100, _paNeto=Math.round((_pa.val-_paIrpf)*100)/100;
+    var _e2=function(v){ return v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'; };
+    html += '<div style="margin:16px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(220,38,38,.16),rgba(22,163,74,.14));border:1.5px solid rgba(220,38,38,.35)">'
+      + '<div style="font-size:11px;font-weight:900;letter-spacing:.6px;color:#FCA5A5">🎄 NÓMINA APARTE</div>'
+      + '<div style="font-size:15px;font-weight:800;margin-top:4px">'+_pa.label+'</div>'
+      + '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px"><span>Bruto</span><b>'+_e2(_pa.val)+'</b></div>'
+      + '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:4px;font-size:13px"><span id="nompub-navidad-irpf-l">− IRPF ('+String(mv.irpfPct).replace('.',',')+' %)</span><b id="nompub-navidad-irpf">−'+_e2(_paIrpf)+'</b></div>'
+      + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15)"><b style="font-size:13px">Vas a cobrar aproximadamente</b><b id="nompub-navidad-neto" style="font-size:20px;color:#FDE68A">'+_e2(_paNeto)+'</b></div>'
+      + '<div style="font-size:11.5px;color:var(--tx2);margin-top:6px;line-height:1.45">Se cobra en una nómina separada de la de diciembre, por eso no está sumada en «Lo que te queda». Se le quita el IRPF que tienes puesto arriba.</div>'
+      + '</div>';
+  }
+
   // NUEVO — Confirmado por Alex: nota aparte (no el disclaimer legal
   // de arriba, que habla de responsabilidad) explicando POR QUÉ el
   // estimado puede no cuadrar — todavía faltan variables por agregar
@@ -9962,6 +9982,7 @@ function renderNominaPublica(){
   html += '<div class="nom-nota-precision">📐 Este cálculo todavía no es 100% exacto: faltan por incorporar algunas variables que tu nómina real ya trae calculadas (por ejemplo Rebase, Plus Traslación u otros pluses puntuales). Usa "Comparar con tu nómina real", más abajo, para comprobarlo.</div>';
 
   window._nominaPubBruto = bruto;
+  window._nominaPubNavidad = fijos.pagaAparte ? fijos.pagaAparte.val : 0;
   body.innerHTML = html;
 
   // MOVIDO — Confirmado por el usuario: Auditoría de Horas, antes en
@@ -10002,6 +10023,10 @@ function _nominaPubActualizarManual(){
   var ssImporte = Math.round(bruto*ssPct/100*100)/100;
   var irpfImporte = Math.round(bruto*irpfPct/100*100)/100;
   var neto = Math.round((bruto-ssImporte-cuota-irpfImporte)*100)/100;
+  // NUEVO — la Paga de Navidad (nómina aparte) también se recalcula con el IRPF
+  try{ var _pv=window._nominaPubNavidad||0, _en=document.getElementById('nompub-navidad-neto');
+    if(_pv>0&&_en){ var _pi=Math.round(_pv*irpfPct/100*100)/100, _f=function(v){ return v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'; };
+      document.getElementById('nompub-navidad-irpf').textContent='−'+_f(_pi); document.getElementById('nompub-navidad-irpf-l').textContent='− IRPF ('+String(irpfPct).replace('.',',')+' %)'; _en.textContent=_f(Math.round((_pv-_pi)*100)/100); } }catch(e){}
   document.getElementById('nompub-neto-val').textContent = neto.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 }
 
@@ -14905,32 +14930,13 @@ function renderDiaArea(){
       : '')
     +(selDay?renderTV2Bloque(selDay.k):'')
     +'<div class="dct-foot-v2">'
-    +'<div class="dct-row-main">'
-    +'<button class="dct-btn-cambio" onclick="abrirCambio()">🔄 Cambio</button>'
-    +'<button class="dct-btn-add" onclick="guardarTurnoExtra()">➕ Añadir</button>'
-    +'</div>'
-    +'<div class="dct-row-main" style="margin-top:0">'
+    // NUEVO — Botones agrupados (Alex): a la vista solo Editar y «⋯ Opciones»; el resto va dentro
+    +'<div class="dct-row-main dct-opc-row" style="margin-top:0">'
     +'<button class="dct-btn-edit" onclick="editarTurno()">✏️ Editar</button>'
-    +'<button class="dct-btn-del2" onclick="pedirEliminar()">🗑 Eliminar</button>'
+    +'<button class="dct-btn-opc" onclick="diaOpciones(\''+k+'\',1)">⋯ Opciones</button>'
     +'</div>'
-    +'<div class="dct-row-sec">'
     +((t.tipo==='ordinario'||t.tipo==='trabajado'||t.tipo==='art5152'||t.tipo==='vuelta-pernocta'||t.tipo==='pernocta3-intermedio')
-      ? '<button class="dct-btn-sec sec-amber" onclick="abrirRetraso()">⏱ '+(retrasoMin>0?'+'+retrasoMin+'m':'Retraso')+'</button>'
-      : '')
-    +'<button class="dct-btn-sec sec-cyan" onclick="verDetallesEnHistorial(\''+k+'\')">📋 Detalles</button>'
-    +'<button class="dct-btn-sec sec-green" onclick="compartirTurnoSeleccionado()">📤 Compartir</button>'
-    +((t.tipo==='ordinario'||t.tipo==='trabajado'||t.tipo==='art5152'||t.tipo==='vuelta-pernocta'||t.tipo==='pernocta3-intermedio'||t.tipo==='descanso')
-      ? '<button class="dct-btn-sec" onclick="abrirCopiarTurno(\''+k+'\')">📋 Copiar turno</button>'
-      : '')
-    +'</div>'
-    // NUEVO — Convertir turno existente en Baja Laboral, directamente
-    // desde el historial, sin borrar el día a mano. Solo aplica a
-    // días con un turno real que tenga sentido "pisar" (no se ofrece
-    // sobre baja/vacaciones, que ya son estados especiales).
-    +((t.tipo!=='baja'&&t.tipo!=='vacaciones')
-      ? '<div class="dct-row-sec" style="margin-top:8px">'
-        +'<button class="dct-btn-sec sec-red" style="flex:1" onclick="convertirTurnoEnBaja(\''+k+'\')">🏥 Convertir en Baja Laboral</button>'
-        +'</div>'
+      ? '<div class="dct-row-sec"><button class="dct-btn-sec sec-amber" onclick="abrirRetraso()">⏱ '+(retrasoMin>0?'+'+retrasoMin+'m':'Registrar retraso')+'</button></div>'
       : '')
     +'</div></div>';
   if(selDay) setTimeout(function(){renderTV2DiaCard(selDay.k);},10);
@@ -15593,10 +15599,6 @@ function _abrirSolicitudCambioTurno(){
     +'<div id="cbio-prev" style="background:var(--s2);border:1px solid var(--div);border-radius:10px;padding:11px 13px;font-size:11px;color:var(--tx2);line-height:1.65;margin-bottom:14px;white-space:pre-wrap;max-height:150px;overflow-y:auto"></div>'
     +'<button onclick="enviarCambio()" style="width:100%;padding:14px;background:linear-gradient(135deg,var(--nar),var(--nar2));border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-nar)">✉️ Abrir en Correo</button>'
     +'<div style="font-size:9px;color:var(--tx3);text-align:center;margin-top:7px">Abre tu app de correo con el mensaje completo</div>'
-    +'<div style="height:1px;background:var(--div);margin:16px 0"></div>'
-    +'<button onclick="abrirRegistrarIntercambio()" style="width:100%;padding:12px;background:var(--s2);'
-    +'border:1.5px dashed var(--div);border-radius:11px;color:var(--tx2);font-size:12px;font-weight:700;cursor:pointer">'
-    +'🔁 Registrar Intercambio</button>'
     +'</div>';
   actualizarPrevCambio();
 }
@@ -21986,9 +21988,9 @@ function renderTarjetaTurno(turno, k, esExtra, idxExtra){
     var tipoServicioLbl = {idaVuelta:'Ida y Vuelta', pernocta2:'Pernocta 2 días', pernocta3:'Pernocta 3 días'}[t.tipoServicio] || '';
     rows += '<div style="display:flex;align-items:center;gap:8px;padding:9px 14px;'
       + 'background:rgba(245,158,11,.1);border-bottom:1px solid var(--div)">'
-      + '<span style="font-size:14px">📎</span>'
+      + '<span style="font-size:14px">🔄</span>'
       + '<span style="font-size:11px;font-weight:800;color:var(--amber2)">'
-      + 'Referencia Informativa'+(t.companeroNombre?' — '+t.companeroNombre:'')+': No computa para horas'
+      + (typeof cbEtiqueta==='function'?cbEtiqueta(t):'Referencia Informativa'+(t.companeroNombre?' — '+t.companeroNombre:'')+': No computa para horas')
       + '</span></div>';
     // Aviso de Desajuste — no bloqueó el registro, solo lo señala aquí
     // en el historial (ver validación en guardarRegistroIntercambio()).
@@ -22197,9 +22199,9 @@ function renderAccordionTurno(turno, k, esExtra, idxExtra, abiertoPorDefecto, ti
     var tipoServicioLbl = {idaVuelta:'Ida y Vuelta', pernocta2:'Pernocta 2 días', pernocta3:'Pernocta 3 días'}[t.tipoServicio] || '';
     cuerpo += '<div style="display:flex;align-items:center;gap:8px;padding:9px 0;'
       + 'border-bottom:1px solid var(--div);margin-bottom:8px">'
-      + '<span style="font-size:14px">📎</span>'
+      + '<span style="font-size:14px">🔄</span>'
       + '<span style="font-size:11px;font-weight:800;color:var(--amber2)">'
-      + 'Referencia Informativa'+(t.companeroNombre?' — '+t.companeroNombre:'')+': No computa para horas'
+      + (typeof cbEtiqueta==='function'?cbEtiqueta(t):'Referencia Informativa'+(t.companeroNombre?' — '+t.companeroNombre:'')+': No computa para horas')
       + '</span></div>';
     if(t.avisoDesajuste){
       cuerpo += '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;'
@@ -22371,8 +22373,20 @@ function renderDiaAreaMulti(){
   // antes el bucle iba al revés (de los adicionales hacia el
   // principal), así que el principal quedaba abajo y era el
   // adicional el que se abría solo.
-  for(var ii=0; ii<all.length; ii++){
-    html += renderAccordionTurno(all[ii], k, ii>0, ii-1, ii===0, tipoHTDLDia);
+  // NUEVO — Confirmado por Alex: si el día tiene un cambio con un compañero, el CAMBIO sale
+  // arriba como principal y tu turno pasa debajo (sigue siendo el que cuenta en tus horas).
+  // Solo cambia el ORDEN en pantalla: los datos y los botones de cada tarjeta son los mismos.
+  var _ordT=[], _cbT=[];
+  for(var ii=0; ii<all.length; ii++) _ordT.push(ii);
+  try{ _cbT=_ordT.filter(function(i){ return i>0&&all[i]&&all[i].turno_referencia_externa; });
+    if(_cbT.length&&all[0]&&!all[0].turno_referencia_externa) _ordT=_cbT.concat([0],_ordT.filter(function(i){ return i>0&&_cbT.indexOf(i)<0; })); else _cbT=[]; }catch(e){ _cbT=[]; }
+  for(var jj=0; jj<_ordT.length; jj++){
+    var ii=_ordT[jj], _hT=renderAccordionTurno(all[ii], k, ii>0, ii-1, jj===0, tipoHTDLDia);
+    if(_cbT.length){ try{
+      if(ii===0) _hT=_hT.replace('>TURNO PRINCIPAL<','>TURNO ADICIONAL 1 · TU TURNO ORIGINAL (CUENTA EN TUS HORAS)<');
+      else if(_cbT.indexOf(ii)>=0) _hT=_hT.replace('>TURNO ADICIONAL '+ii+'<','>TURNO PRINCIPAL · 🔄 CAMBIO<');
+    }catch(e){} }
+    html += _hT;
   }
 
   html += '</div>';
@@ -22382,15 +22396,11 @@ function renderDiaAreaMulti(){
   var t = all[0];
   var retrasoMin = parseInt(t.retrasoMin)||0;
   html += '<div class="dct-foot-v2">'
-    + '<div class="dct-row-main">'
-    + '<button class="dct-btn-cambio" onclick="abrirCambio()">🔄 Cambio</button>'
-    + '<button class="dct-btn-add" onclick="guardarTurnoExtra()">➕ Añadir turno</button>'
+    + '<div class="dct-row-main dct-opc-row" style="margin-top:0">'
+    + '<button class="dct-btn-opc" style="grid-column:1/-1;width:100%" onclick="diaOpciones(\''+k+'\',0)">⋯ Opciones del día</button>'
     + '</div>'
     + ((t.tipo==='ordinario'||t.tipo==='trabajado'||t.tipo==='art5152'||t.tipo==='vuelta-pernocta'||t.tipo==='pernocta3-intermedio')
       ? '<div class="dct-row-sec"><button class="dct-btn-sec sec-amber" onclick="abrirRetraso()">⏱ '+(retrasoMin>0?'+'+retrasoMin+'m':'Registrar retraso')+'</button></div>'
-      : '')
-    + ((t.tipo==='ordinario'||t.tipo==='trabajado'||t.tipo==='art5152'||t.tipo==='vuelta-pernocta'||t.tipo==='pernocta3-intermedio'||t.tipo==='descanso')
-      ? '<div class="dct-row-sec"><button class="dct-btn-sec" onclick="abrirCopiarTurno(\''+k+'\')">📋 Copiar turno</button></div>'
       : '')
     + '</div>';
 
@@ -40804,7 +40814,7 @@ function enTarjeta(){
   }
   if(/^(ordinario|trabajado|art5152|vuelta-pernocta|pernocta3-intermedio)$/.test(t.tipo)&&!(t.tipo!=='ordinario'&&(t.modoTrabajado==='reserva'||t.modoArt5152==='reserva'))){
     b.querySelectorAll('button.dct-btn-edit[onclick="editarTurno()"]').forEach(function(e){
-      var row=e.parentNode; if(row.nextElementSibling&&row.nextElementSibling.classList.contains('tmw-crow')) return;
+      var row=e.parentNode; if((row.nextElementSibling&&row.nextElementSibling.classList.contains('tmw-crow'))||(row.parentNode&&row.parentNode.querySelector('.tmw-crow'))) return;
       row.insertAdjacentHTML('afterend','<div class="dct-row-main tmw-crow" style="margin-top:0"><button class="dct-btn-edit tmw-cambia" style="grid-column:1/-1;flex:1;width:100%" onclick="tmwCambiaTren()">🔄 Me han cambiado el tren</button></div>'); });
   }
 }
@@ -42119,7 +42129,7 @@ function nomina(y,m){ var fn=function(){ var rol=AJ.rol||'tripulante', t=TARIFAS
     if(AJ.tieneCAPH && parseFloat(AJ.caphImporte)>0) fijos.push({val:parseFloat(AJ.caphImporte)});
     var tf=fijos.reduce(function(s,f){ return s+(+f.val||0); },0), mt=_nominaMesAnterior(y,m), ks=ksMes(mt.anio,mt.mes), e=calculateEarnings(ks), ht=_nominaHTDLPuro(ks,t.vh), art=_nominaArt5152Importe(ks), pmd=_nominaPMD(_ksMesNomina(y,m));
     var pl=e.totalAct+e.totalJT+e.totalIntl+e.totalRebase+e.totalPlusTrasl, bruto=tf+ht.importe+art+pmd.importe+e.totalNoc+pl, mv=_nominaValoresManuales;
-    return {fijos:tf, htdl:ht.importe, hHTDL:e.horasHTDL||0, art:art, pmd:pmd.importe, noc:e.totalNoc, pl:pl, bruto:bruto, neto:bruto-bruto*mv.ssPct/100-mv.cuotaSindical-bruto*mv.irpfPct/100, mt:mt, dias:ks.length}; };
+    return {aparte:fijos.pagaAparte||null, fijos:tf, htdl:ht.importe, hHTDL:e.horasHTDL||0, art:art, pmd:pmd.importe, noc:e.totalNoc, pl:pl, bruto:bruto, neto:bruto-bruto*mv.ssPct/100-mv.cuotaSindical-bruto*mv.irpfPct/100, mt:mt, dias:ks.length}; };
   try{ var mt0=_nominaMesAnterior(y,m); return (typeof ttConAnio==='function')?ttConAnio(mt0&&mt0.anio, fn, null, []):fn(); }catch(e){ return null; } }
 function mesPedido(T){ var h=new Date(), y=h.getFullYear(), m=h.getMonth()+1;
   if(/ (mes que viene|proximo mes|siguiente mes) /.test(T)){ m++; if(m>12){ m=1; y++; } return {y:y,m:m}; }
@@ -42141,6 +42151,7 @@ function numeros(texto){
     return R('<div class="agt-txt">Tu nómina de <b>'+MES[P.m-1]+'</b> (lo trabajado en '+MES[n.mt.mes-1]+'), aproximada:</div><div style="font-size:22px;font-weight:900;color:#FBBF24;margin:2px 0">'+eur0(n.bruto)+' brutos</div>'
       +'<div class="agt-txt">Unos <b>'+eur0(n.neto)+' netos</b> con tu IRPF y Seguridad Social de Ajustes.</div>'
       +fil('Fijos (base, pagas, pluses fijos)',n.fijos)+fil('HTDL ('+hm(n.hHTDL)+')',n.htdl)+fil('Art. 51/52',n.art)+fil('Nocturnidad',n.noc)+fil('Pluses (JT, activación, rebase…)',n.pl)+fil('PMD',n.pmd)
+      +(n.aparte?'<div class="agt-txt">🎄 Aparte, en otra nómina: <b>'+n.aparte.label+' · '+eur0(n.aparte.val)+' brutos</b>, unos <b>'+eur0(n.aparte.val*(1-_nominaValoresManuales.irpfPct/100))+' netos</b> después del IRPF (no está sumada arriba).</div>':'')
       +(n.dias?'':'<div class="agt-txt">⚠️ No tienes turnos apuntados en '+MES[n.mt.mes-1]+': solo cuento los fijos.</div>')
       +exp('La misma cuenta que la pestaña Nómina. Es una estimación.'), ['¿Y en '+MES[sig.m-1]+'?','¿Cuánto llevo de HTDL?']); }
   // HTDL
@@ -42658,6 +42669,310 @@ var _r=agtResponder;
 agtResponder=async function(texto, ctx){ var r=null; try{ r=responder(texto, ctx); }catch(e){ try{ console.log('agtHot', e); }catch(x){} r=null; } if(r) return r; return _r(texto, ctx); };
 // Sin Horario General también contesta de hoteles
 if(typeof window.agtNuevo==='function'){ var _n=window.agtNuevo; window.agtNuevo=function(t,c){ var r=null; try{ r=responder(t,c); }catch(e){} return r||_n(t,c); }; }
+})();
+</script>
+
+<script>
+/* ═══ NUEVO — «Me han cambiado el tren»: ¿la empresa o un compañero? (pedido por Alex) ═══
+   · La empresa → lo de siempre (rellenar por número de tren): cuentan las horas del tren nuevo.
+   · Un compañero → INFORMATIVO: se guarda en TV2 como turno_referencia_externa (el mismo registro
+     que la antigua «Referencia Informativa»), así que horas y nómina siguen con tu turno original.
+       – «Este viaje»: se da cuenta solo de si tu turno es ida y vuelta o pernocta de 2/3 días
+         (cambia todos sus días) y mira también el viaje del compañero (si ocupa otros días, avisa).
+       – «Secuencia completa»: 4 días seguidos desde el día que tocas.
+     El compañero se busca por su nombre en el Horario General y sus trenes salen de ahí.
+   Nunca toca TV (tu turno). Todo en try/catch. */
+(function(){
+if(window.__cbComp) return; window.__cbComp=true;
+var C=null;
+function E(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function p2(n){ return (n<10?'0':'')+n; }
+function kDe(dt){ return dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate()); }
+function dtDe(k){ var p=String(k).split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function masDias(k,n){ var d=dtDe(k); d.setDate(d.getDate()+n); return kDe(d); }
+var DS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function diaTxt(k){ var d=dtDe(k); return DS[d.getDay()]+' '+d.getDate(); }
+function largoTxt(k){ var d=dtDe(k); return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]; }
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+function nomEst(c){ try{ return (typeof _pdfTraducirEstacion==='function'&&_pdfTraducirEstacion(c))||(typeof agtNombreEst==='function'&&agtNombreEst(c))||c; }catch(e){ return c; } }
+function hhmm(m){ if(m==null||isNaN(m)) return ''; m=((m%1440)+1440)%1440; return p2(Math.floor(m/60))+':'+p2(m%60); }
+var LIBRE={libre:'Libre',descanso:'Descanso',dop:'DOP',vacaciones:'Vacaciones',comp:'Compensatorio',baja:'Baja',reserva:'Reserva'};
+// ── Tu turno de un día (solo para enseñarlo; nunca se toca) ──
+function miViaje(k){ var r={}; try{ r=buscarTurnoPorFecha(k)||{}; }catch(e){}
+  var t=r.t||(typeof TV!=='undefined'?TV[k]:null), k0=r.k||k;
+  var n=t&&t.modo==='pernocta3'?3:t&&t.modo==='pernocta'?2:1;
+  if(!t||!/^(ordinario|trabajado|art5152|vuelta-pernocta|pernocta3-intermedio)$/.test(t.tipo||'')) n=1;
+  var dias=[]; for(var i=0;i<n;i++) dias.push(masDias(k0,i));
+  return {k0:k0, n:n, dias:dias, t:t}; }
+function miDia(k){ var t=typeof TV!=='undefined'?TV[k]:null;
+  if(!t){ var r={}; try{ r=buscarTurnoPorFecha(k)||{}; }catch(e){} var o=r.t;
+    if(o&&r.k&&r.k!==k) return (o.numTrenVuelta?'<b>'+E(o.numTrenVuelta)+'</b> ':'')+'vuelta de '+E(nomEst(o.lle||''));
+    return '<span style="color:#64748B">Sin turno</span>'; }
+  if(LIBRE[t.tipo]) return LIBRE[t.tipo];
+  if(/pernocta/.test(t.modo||'')) return (t.numTren?'<b>'+E(t.numTren)+'</b> ':'')+'→ '+E(nomEst(t.lle||''))+(t.hF?'<br><span style="color:#94A3B8">'+E(t.hF)+'–'+E(t.hL||'')+'</span>':'');
+  var tr=[t.numTren,t.numTrenVuelta].filter(Boolean).map(E).join(' / ');
+  return (tr?'<b>'+tr+'</b>':E(t.tipo||'Turno'))+(t.lle&&!t.numTrenVuelta?' → '+E(nomEst(t.lle)):'')+(t.hF?'<br><span style="color:#94A3B8">'+E(t.hF)+'–'+E(t.hL2||t.hL||'')+'</span>':''); }
+// ── El compañero en el Horario General ──
+function ctx(){ try{ var c=agtContexto(); return c&&!c.error?c:null; }catch(e){ return null; } }
+function fila(p){ try{ return BASES.global.data.filter(function(e){ return String(e[0])===String(p.id); })[0]||null; }catch(e){ return null; } }
+function suDia(c,p,k){ var d=dtDe(k); if(!c||d.getFullYear()!==c.anio||d.getMonth()+1!==c.mes) return {sin:true};
+  var dia=d.getDate(), cel=p.dias[dia]||{tipo:'nada'}, e=fila(p)||[], ci=(e[9]||{})[dia]||'', co=(e[10]||{})[dia]||'', raw=String((e[11]||{})[dia]||''), ru=(typeof agtEstaciones==='function'?agtEstaciones(raw):raw.split(/[\s-]+/)).filter(Boolean);
+  if(cel.tipo==='tren'){ var nums=cel.trenes.map(function(t){ return t.num+(t.dh==='dh'?' DH':t.dh==='dht'?' (DH y luego trabajando)':t.dh==='tdh'?' (trabajando y vuelta DH)':''); });
+    return {tren:true, nums:nums, ci:ci, co:co, ruta:ru, pern:!!(p.porDia[dia]&&p.porDia[dia].pernocta), v:p.porDia[dia]}; }
+  if(cel.tipo==='reserva') return {libre:true, cod:'R', txt:'Reserva'};
+  if(cel.tipo==='libre') return {libre:true, cod:cel.cod, txt:'Libre ('+cel.cod+')'};
+  if(cel.tipo==='ausente'||cel.tipo==='otro') return {libre:true, cod:cel.cod, txt:cel.cod};
+  return {nada:true}; }
+function suTxt(s){ if(s.sin) return '<span style="color:#64748B">No tengo su horario de ese mes</span>'; if(s.nada) return '<span style="color:#64748B">Sin dato</span>';
+  if(s.libre) return '<b>'+E(s.txt)+'</b>';
+  return '<b>'+E(s.nums.join(' / '))+'</b>'+(s.ruta.length?' '+E(s.ruta.map(nomEst).join(' → ')):'')+(s.ci?'<br><span style="color:#94A3B8">'+E(s.ci)+'–'+E(s.co)+'</span>':''); }
+// ── Hoja ──
+function ov(){ var o=document.getElementById('cb-ov'); if(!o){ o=document.createElement('div'); o.id='cb-ov'; o.className='tmw-ov'; o.style.zIndex='9991';
+  o.onclick=function(ev){ if(ev.target===o) cbCerrar(); }; document.body.appendChild(o); } return o; }
+window.cbCerrar=function(){ var o=document.getElementById('cb-ov'); if(o) o.classList.remove('on'); };
+function op(sel,ico,tit,sub,fn){ return '<button class="tmw-op'+(sel?' sel':'')+'" onclick="'+fn+'" style="display:flex;gap:10px;align-items:center"><span style="font-size:22px">'+ico+'</span><span style="flex:1"><b>'+tit+'</b><small>'+sub+'</small></span></button>'; }
+function hoja(cab,sub,pasos,cuerpo,pie){ var o=ov();
+  o.innerHTML='<div class="tmw-hoja" onclick="event.stopPropagation()"><div class="tmw-hd"><small>'+sub+'</small><b>'+cab+'</b><button class="tmw-cerrar" onclick="cbCerrar()">✕</button>'
+    +'<div class="tmw-pasos">'+[1,2,3].map(function(i){ return '<i class="'+(i<=pasos?'on':'')+'"></i>'; }).join('')+'</div></div><div class="tmw-bd">'+cuerpo+'</div><div class="tmw-ft">'+pie+'</div></div>';
+  o.classList.add('on'); }
+function paso1(){ var v=C.viaje, t=v.t;
+  var viajeTxt=v.n===1?'Ida y vuelta · '+diaTxt(v.k0):'Pernocta de '+v.n+' días · '+v.dias.map(diaTxt).join(', ');
+  var c='<div class="tmw-mini" style="margin:0 0 6px">Tu turno: <b>'+miDia(C.k).replace(/<br>.*/,'')+'</b></div>'
+   +'<div class="tmw-lbl">¿QUIÉN TE LO HA CAMBIADO?</div>'
+   +(C.emp?op(C.quien==='emp','🏢','La empresa',C.emp==='res'?'Te han dado tren en la reserva: «Pinchar». <span style="font-weight:800;color:#86EFAC">Cuentan las horas</span>.':'Te ponen otro tren. <span style="font-weight:800;color:#86EFAC">Cuentan las horas del tren nuevo</span>.','cbQuien(\'emp\')'):'<div class="tmw-mini" style="margin:0 0 8px">Ese día no trabajas, así que solo puede ser un cambio con un compañero.</div>')
+   +op(C.quien==='comp','🤝','Un compañero (cambio de turno)','Informativo: <span style="font-weight:800;color:#FDE68A">cobras tu turno original</span>.','cbQuien(\'comp\')');
+  if(C.quien==='comp') c+='<div class="tmw-lbl">¿QUÉ HABÉIS CAMBIADO?</div>'
+   +op(C.que==='viaje',v.n>1?'🌙':'📅',C.emp==='trab'?'Este viaje · '+(v.n>1?'pernocta de '+v.n+' días':'ida y vuelta'):'Este día',C.emp==='trab'?viajeTxt:diaTxt(v.k0)+' (si su turno es pernocta, te aviso)'+(v.n>1?'. <span style="font-weight:800;color:#F8FAFC">Es pernocta</span>: cambio sus días juntos.':''),'cbQue(\'viaje\')')
+   +op(C.que==='sec','🗓️','Secuencia completa · 4 días','Del '+largoTxt(v.k0)+' al '+largoTxt(masDias(v.k0,3))+'.','cbQue(\'sec\')');
+  var ok=C.quien==='emp'||(C.quien==='comp'&&C.que);
+  hoja('🔄 Me han cambiado el tren', largoTxt(C.k).toUpperCase(), 1, c,
+    '<button class="tmw-b s" onclick="cbCerrar()">Cancelar</button><button class="tmw-b p" '+(ok?'':'disabled style="opacity:.45"')+' onclick="cbSig1()">Siguiente →</button>'); }
+window.cbQuien=function(q){ C.quien=q; if(q==='emp') C.que=null; paso1(); };
+window.cbQue=function(q){ C.que=q; paso1(); };
+window.cbSig1=function(){ try{ if(C.quien==='emp'){ cbCerrar(); if(C.emp==='res'&&typeof tmwPinchar==='function') return tmwPinchar(); return C.orig(); } C.busca=''; C.p=null; paso2(); }catch(e){ console.log('cb',e); } };
+function paso2(){ var c0=ctx(), b='';
+  if(!c0) b='<div class="tmw-warn">Para buscar al compañero necesito el <b>Horario General</b> de tu base. Ábrelo una vez en <b>Compañeros</b> con tu matrícula y vuelve aquí.</div>';
+  else { b='<div class="tmw-lbl">¿CON QUIÉN HAS CAMBIADO?</div><div class="tmw-fld"><span style="font-size:16px">🔎</span><input id="cb-busca" placeholder="Escribe su nombre o apellido" value="'+E(C.busca)+'" oninput="cbBusca(this.value)" autocomplete="off"></div><div id="cb-res"></div>'; }
+  b+='<div class="tmw-mini">¿No lo encuentras? Puedes escribir sus trenes a mano.</div>';
+  hoja(C.que==='sec'?'🗓️ Secuencia completa':'🤝 Cambio con un compañero', (C.que==='sec'?'4 DÍAS DESDE EL ':'')+largoTxt(C.viaje.k0).toUpperCase(), 2, b,
+    '<button class="tmw-b s" onclick="cbAtras1()">← Atrás</button><button class="tmw-b s" onclick="cbMano()">✍️ A mano</button>');
+  if(c0){ cbBusca(C.busca); setTimeout(function(){ var i=document.getElementById('cb-busca'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },60); } }
+window.cbAtras1=function(){ paso1(); };
+window.cbBusca=function(v){ C.busca=v; var r=document.getElementById('cb-res'); if(!r) return; var c0=ctx(); if(!c0) return;
+  var q=norm(v).split(' ').filter(function(x){ return x.length>=2; });
+  if(!q.length){ r.innerHTML=''; return; }
+  var L=c0.personas.filter(function(p){ if(c0.yo&&String(p.id)===String(c0.yo.id)) return false; var n=norm(p.nombre); return q.every(function(w){ return n.indexOf(w)>=0; }); }).slice(0,6);
+  C._l=L; r.innerHTML=L.length?L.map(function(p,i){ return '<button class="tmw-op" onclick="cbElige('+i+')"><b>'+E(p.nombre)+'</b><small>Horario General'+(c0.sede?' · '+E(c0.sede):'')+'</small></button>'; }).join('')
+    :'<div class="tmw-mini">No encuentro a nadie con «'+E(v)+'» en el Horario General de tu base.</div>'; };
+window.cbElige=function(i){ C.p=C._l[i]; paso3(); };
+window.cbMano=function(){ try{ cbCerrar(); var v=C.viaje;
+  if(typeof selDay!=='undefined'&&selDay&&v.k0!==selDay.k){ var d=dtDe(v.k0); selDay={d:d.getDate(), k:v.k0, t:v.t}; }
+  abrirRegistrarIntercambio();
+  var tipo=v.n===3?'pernocta3':v.n===2?'pernocta2':'idaVuelta'; if(typeof seleccionarTipoServicioIntercambio==='function') seleccionarTipoServicioIntercambio(tipo);
+  if(C.p){ var el=document.getElementById('reg-interc-nombre'); if(el) el.value=C.p.nombre; var m=document.getElementById('reg-interc-mat'); if(m) m.value=C.p.id||''; }
+  }catch(e){ console.log('cb',e); } };
+function diasDe(){ var v=C.viaje, c0=ctx(), dias=v.dias.slice(), aviso='';
+  if(C.que==='sec'){ dias=[0,1,2,3].map(function(i){ return masDias(v.k0,i); }); return {dias:dias, aviso:''}; }
+  // Este viaje: también los días del viaje del compañero
+  var extra={};
+  v.dias.forEach(function(k){ var s=suDia(c0,C.p,k); if(s.v){ s.v.dias.forEach(function(d){ extra[c0.anio+'-'+p2(c0.mes)+'-'+p2(d)]=1; }); } });
+  Object.keys(extra).forEach(function(k){ if(dias.indexOf(k)<0) dias.push(k); }); dias.sort();
+  if(dias.length!==v.dias.length){ var nom=String(C.p.nombre).split(',').pop().trim().split(' ')[0]||'Tu compañero';
+    var su=Object.keys(extra).sort(); aviso='⚠️ Ojo: tu viaje ocupa '+(v.n===1?'1 día':v.n+' días')+', pero el de <b>'+E(nom)+'</b> ocupa '+(su.length===1?'1 día':su.length+' días')+' ('+su.map(diaTxt).join(', ')+'). Marca los días que de verdad cambiáis.'; }
+  return {dias:dias, aviso:aviso}; }
+function paso3(){ var c0=ctx(), D=diasDe(), nom=E(C.p.nombre); C.dias=D.dias; C.marca={}; D.dias.forEach(function(k){ var s0=suDia(c0,C.p,k); C.marca[k]=!(s0.nada||s0.sin); });
+  var filas=D.dias.map(function(k){ var s=suDia(c0,C.p,k), ya=((typeof TV2!=='undefined'&&TV2[k])||[]).some(function(r){ return r&&r.turno_referencia_externa; });
+    return '<tr><td style="padding:7px 3px;vertical-align:top"><input type="checkbox" '+(C.marca[k]?'checked':'')+' onchange="cbMarca(\''+k+'\',this.checked)" style="width:18px;height:18px"></td><td style="padding:7px 3px;vertical-align:top"><b>'+diaTxt(k)+'</b></td><td style="padding:7px 3px;vertical-align:top">'+miDia(k)+'</td><td style="color:#F59E0B;font-weight:900;padding:7px 2px;vertical-align:top">→</td><td style="padding:7px 3px;vertical-align:top">'+suTxt(s)+(ya?'<br><span style="color:#FDE68A;font-size:10.5px">Ya tenías un cambio este día: se sustituye</span>':'')+'</td></tr>'; }).join('');
+  var b=(D.aviso?'<div class="tmw-warn">'+D.aviso+'</div>':'')
+   +'<div class="tmw-lbl">CAMBIAS CON</div><div class="tmw-op sel" style="cursor:default"><b>'+nom+'</b></div>'
+   +'<div class="tmw-lbl">TÚ HARÁS SUS TRENES</div><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:#64748B;font-size:10px;font-weight:900"><td></td><td>DÍA</td><td>TU TURNO</td><td></td><td>EL SUYO</td></tr>'+filas+'</table>'
+   +'<div class="tmw-warn" style="margin-top:12px">🤝 Informativo: en el calendario verás <b>sus trenes</b> con la etiqueta <b>🔄 Cambio</b>. <b>Tus horas y tu nómina siguen con tu turno original.</b></div>';
+  hoja(C.que==='sec'?'🗓️ Secuencia completa':'🤝 Cambio con un compañero', 'REVISA Y GUARDA', 3, b,
+    '<button class="tmw-b s" onclick="cbAtras2()">← Atrás</button><button class="tmw-b p" onclick="cbGuardar()">✅ Guardar el cambio</button>'); }
+window.cbAtras2=function(){ paso2(); };
+window.cbMarca=function(k,v){ C.marca[k]=!!v; };
+window.cbGuardar=function(){ try{
+  var c0=ctx(), p=C.p, ks=C.dias.filter(function(k){ return C.marca[k]; }); if(!ks.length){ toast('Marca al menos un día'); return; }
+  var g='cb'+Date.now(), tipoServ=C.que==='sec'?'secuencia':(ks.length===3?'pernocta3':ks.length===2?'pernocta2':'idaVuelta');
+  ks=ks.filter(function(k){ var s=suDia(c0,p,k); return !(s.nada||s.sin); }); if(!ks.length){ toast('No tengo sus trenes de esos días: escríbelos a mano'); return; }
+  ks.forEach(function(k,i){ var s=suDia(c0,p,k);
+    var dd={tipo:'ordinario', notas:'Cambio con '+p.nombre, turno_referencia_externa:true, companeroNombre:p.nombre, companeroMatricula:String(p.id||''),
+      tipoServicio:tipoServ, cambioGrupo:g, cambioConCompanero:true, cambioSecuencia:C.que==='sec', tramos:[]};
+    if(s.tren){ var nums=s.nums.map(function(x){ return x.replace(/ .*$/,''); });
+      dd.numTren=nums[0]||null; dd.numTrenVuelta=nums.length>1?nums[nums.length-1]:null; dd.companeroTren=nums[0]||null;
+      dd.hF=s.ci||null; dd.hL=s.co||null; dd.sal=s.ruta.length?nomEst(s.ruta[0]):null; dd.lle=s.ruta.length?nomEst(s.ruta[s.ruta.length-1]):null;
+      dd.trenes={ida:dd.numTren, vuelta:dd.numTrenVuelta};
+      dd.tramos=[{etiqueta:ks.length>1?'Día '+(i+1):'Ida y vuelta', tren:s.nums.join(' / '), estacionInicio:dd.sal, estacionFinal:dd.lle, horaInicio:dd.hF, horaFinal:dd.hL}]; }
+    else { dd.companeroTeniaDescanso=true; dd.cambioLibre=s.libre?(s.cod||'L'):''; dd.notas='Cambio con '+p.nombre+(s.libre?': ese día tenía '+s.txt:''); }
+    if(!TV2[k]) TV2[k]=[]; TV2[k]=TV2[k].filter(function(r){ return !(r&&r.turno_referencia_externa); }); TV2[k].push(dd); });
+  saveTV2(); cbCerrar(); try{ renderCal(); renderDiaArea(); }catch(e){}
+  toast('🔄 Cambio guardado ('+(ks.length===1?'1 día':ks.length+' días')+') · cobras tu turno original');
+  }catch(e){ console.log('cb',e); toast('No se pudo guardar el cambio'); } };
+// Deshacer: quita todos los días de ese cambio (solo los registros del cambio, nunca tu turno)
+window.cbDeshacer=function(g){ try{ if(!confirm('¿Deshacer este cambio? Se quitan sus días del calendario. Tu turno no se toca.')) return;
+  var n=0; Object.keys(TV2||{}).forEach(function(k){ var a=TV2[k]; if(!Array.isArray(a)) return; var b=a.filter(function(r){ return !(r&&r.cambioGrupo===g); }); n+=a.length-b.length; if(b.length) TV2[k]=b; else delete TV2[k]; });
+  saveTV2(); try{ renderCal(); renderDiaArea(); }catch(e){} toast('↩️ Cambio deshecho ('+n+(n===1?' día':' días')+')'); }catch(e){ console.log('cb',e); } };
+// Etiqueta del día con cambio (la usa la tarjeta del día)
+window.cbEtiqueta=function(t){ try{ var h='Cambio'+(t.companeroNombre?' con '+E(t.companeroNombre):'')+' · no cuenta en tus horas: cobras tu turno original';
+  if(t.cambioLibre) h+='<br><span style="font-weight:600;color:var(--tx2)">Ese día tu compañero tenía '+E(t.cambioLibre==='R'?'reserva':t.cambioLibre)+': no haces tren.</span>';
+  if(t.cambioGrupo) h+='<br><button onclick="event.stopPropagation();cbDeshacer(\''+E(t.cambioGrupo)+'\')" style="margin-top:6px;border:1.5px solid var(--div);background:none;color:var(--tx);border-radius:9px;padding:6px 10px;font:inherit;font-weight:800;cursor:pointer">↩️ Deshacer el cambio</button>';
+  return h; }catch(e){ return 'Cambio'; } };
+// El botón sale en cualquier día que tenga algo registrado (reserva, libre, vacaciones…), nunca en un día vacío
+function ponBoton(){ ['dia-card-body','dia-area'].forEach(function(id){ try{ var b=document.getElementById(id); if(!b||typeof selDay==='undefined'||!selDay) return;
+  var k=selDay.k, t=selDay.t||(typeof TV!=='undefined'?TV[k]:null), hay=!!t||(((typeof TV2!=='undefined'&&TV2[k])||[]).length>0);
+  if(!hay){ b.querySelectorAll('.tmw-crow').forEach(function(x){ x.remove(); }); return; }
+  if(b.querySelector('.tmw-cambia')) return;
+  var fila=b.querySelector('.dct-foot-v2 .dct-row-main')||b.querySelector('.dct-row-main'); if(!fila) return;
+  fila.insertAdjacentHTML('afterend','<div class="dct-row-main tmw-crow" style="margin-top:0"><button class="dct-btn-edit tmw-cambia" style="grid-column:1/-1;flex:1;width:100%" onclick="tmwCambiaTren()">🔄 Me han cambiado el tren</button></div>'); }catch(e){} }); }
+['dia-card-body','dia-area'].forEach(function(id){ var b=document.getElementById(id); if(!b) return; var o=false;
+  new MutationObserver(function(){ if(o) return; o=true; setTimeout(function(){ try{ ponBoton(); }catch(e){} o=false; },0); }).observe(b,{childList:true,subtree:true}); });
+// El botón del día: primero pregunta quién
+var _orig=window.tmwCambiaTren;
+if(typeof _orig==='function') window.tmwCambiaTren=function(){ try{ if(typeof selDay==='undefined'||!selDay) return;
+  var vj=miViaje(selDay.k), tt=vj.t||{}, emp=/^(ordinario|trabajado|art5152|vuelta-pernocta|pernocta3-intermedio)$/.test(tt.tipo||'')?'trab':(tt.tipo==='reserva'?'res':'');
+  C={k:selDay.k, viaje:vj, quien:emp?null:'comp', que:null, orig:_orig, emp:emp}; paso1(); }catch(e){ console.log('cb',e); return _orig(); } };
+})();
+</script>
+
+<script>
+/* ═══ NUEVO — Mi agente con cara: un tripulante animado (pedido por Alex, con maqueta) ═══
+   Dibujo SVG dentro de la app (sin internet): flota, parpadea y saluda. En el calendario saca
+   bocadillos con preguntas útiles según tu día; al tocarlo se abre el agente (y si tocas el
+   bocadillo, le pregunta eso). Dentro del agente mueve la boca al contestar.
+   Se viste según la fecha (gorro de Navidad en diciembre, gafas de sol en verano).
+   Se puede quitar en Ajustes (se guarda solo en este móvil). Todo en try/catch. */
+(function(){
+if(window.__ava) return; window.__ava=true;
+var SVG="<svg viewBox=\"-20 -10 250 250\" xmlns=\"http://www.w3.org/2000/svg\"> <defs>  <radialGradient id=\"ID_piel\" cx=\"40%\" cy=\"35%\" r=\"70%\"><stop offset=\"0\" stop-color=\"#FFE1C7\"/><stop offset=\".65\" stop-color=\"#F5B98E\"/><stop offset=\"1\" stop-color=\"#D98B5F\"/></radialGradient>  <radialGradient id=\"ID_traje\" cx=\"35%\" cy=\"25%\" r=\"85%\"><stop offset=\"0\" stop-color=\"#8B5CF6\"/><stop offset=\".6\" stop-color=\"#6D28D9\"/><stop offset=\"1\" stop-color=\"#3B1A7A\"/></radialGradient>  <radialGradient id=\"ID_gorra\" cx=\"35%\" cy=\"30%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#3B82F6\"/><stop offset=\".7\" stop-color=\"#1E3A8A\"/><stop offset=\"1\" stop-color=\"#0F1E4A\"/></radialGradient>  <linearGradient id=\"ID_visera\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1E293B\"/><stop offset=\"1\" stop-color=\"#020617\"/></linearGradient>  <radialGradient id=\"ID_brillo\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></radialGradient>  <radialGradient id=\"ID_sombra\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#000\" stop-opacity=\".45\"/><stop offset=\"1\" stop-color=\"#000\" stop-opacity=\"0\"/></radialGradient> </defs> <ellipse class=\"a-sombra\" cx=\"100\" cy=\"228\" rx=\"52\" ry=\"9\" fill=\"url(#ID_sombra)\"/> <g class=\"a-cuerpo\">    <path d=\"M48 230 Q46 160 100 150 Q154 160 152 230 Z\" fill=\"url(#ID_traje)\"/>  <path d=\"M100 152 L86 176 L100 230 L114 176 Z\" fill=\"#F8FAFC\" opacity=\".95\"/>  <path d=\"M100 160 L94 172 L100 200 L106 172 Z\" fill=\"#F59E0B\"/>  <circle cx=\"128\" cy=\"190\" r=\"6\" fill=\"#FBBF24\" stroke=\"#92400E\" stroke-width=\"1.5\"/>  <text x=\"128\" y=\"193\" font-size=\"8\" text-anchor=\"middle\" fill=\"#7C2D12\" font-weight=\"900\">A</text>    <path d=\"M52 172 Q34 196 44 222\" stroke=\"url(#ID_traje)\" stroke-width=\"20\" fill=\"none\" stroke-linecap=\"round\"/>  <circle cx=\"45\" cy=\"222\" r=\"10\" fill=\"url(#ID_piel)\"/>    <g class=\"a-brazo\" style=\"transform-origin:146px 172px\">   <path d=\"M146 172 Q172 150 170 118\" stroke=\"url(#ID_traje)\" stroke-width=\"20\" fill=\"none\" stroke-linecap=\"round\"/>   <g class=\"a-mano\" style=\"transform-origin:170px 112px\"><circle cx=\"170\" cy=\"110\" r=\"11\" fill=\"url(#ID_piel)\"/>   <rect x=\"163\" y=\"94\" width=\"5\" height=\"12\" rx=\"2.5\" fill=\"#F5B98E\"/><rect x=\"169\" y=\"92\" width=\"5\" height=\"13\" rx=\"2.5\" fill=\"#F5B98E\"/><rect x=\"175\" y=\"95\" width=\"5\" height=\"12\" rx=\"2.5\" fill=\"#EDAA7E\"/></g>  </g>    <g class=\"a-cabeza\" style=\"transform-origin:100px 140px\">   <rect x=\"90\" y=\"132\" width=\"20\" height=\"20\" rx=\"6\" fill=\"#E9A57A\"/>   <ellipse cx=\"100\" cy=\"98\" rx=\"46\" ry=\"48\" fill=\"url(#ID_piel)\"/>   <ellipse cx=\"56\" cy=\"102\" rx=\"8\" ry=\"11\" fill=\"#E9A57A\"/><ellipse cx=\"144\" cy=\"102\" rx=\"8\" ry=\"11\" fill=\"#E9A57A\"/>   <ellipse cx=\"82\" cy=\"78\" rx=\"18\" ry=\"11\" fill=\"url(#ID_brillo)\"/>      <g class=\"a-ojos\" style=\"transform-origin:100px 100px\">    <ellipse cx=\"82\" cy=\"100\" rx=\"7.5\" ry=\"9\" fill=\"#0F172A\"/><ellipse cx=\"118\" cy=\"100\" rx=\"7.5\" ry=\"9\" fill=\"#0F172A\"/>    <circle cx=\"84.5\" cy=\"96.5\" r=\"2.6\" fill=\"#fff\"/><circle cx=\"120.5\" cy=\"96.5\" r=\"2.6\" fill=\"#fff\"/>   </g>   <path d=\"M73 86 Q82 81 90 85\" stroke=\"#7C4A2D\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>   <path d=\"M110 85 Q118 81 127 86\" stroke=\"#7C4A2D\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>   <ellipse cx=\"72\" cy=\"114\" rx=\"7\" ry=\"4\" fill=\"#F87171\" opacity=\".35\"/><ellipse cx=\"128\" cy=\"114\" rx=\"7\" ry=\"4\" fill=\"#F87171\" opacity=\".35\"/>      <path class=\"a-boca\" d=\"M88 118 Q100 130 112 118 Q100 124 88 118 Z\" fill=\"#7F1D1D\"/>      <path d=\"M56 70 Q60 34 100 32 Q140 34 144 70 Z\" fill=\"url(#ID_gorra)\"/>   <rect x=\"54\" y=\"64\" width=\"92\" height=\"10\" rx=\"4\" fill=\"#0F1E4A\"/>   <path d=\"M60 72 Q100 92 142 72 Q100 84 60 72 Z\" fill=\"url(#ID_visera)\"/>   <circle cx=\"100\" cy=\"52\" r=\"9\" fill=\"#FBBF24\" stroke=\"#B45309\" stroke-width=\"2\"/>   <text x=\"100\" y=\"56\" font-size=\"11\" text-anchor=\"middle\">\ud83d\ude86</text>   <ellipse cx=\"84\" cy=\"44\" rx=\"14\" ry=\"5\" fill=\"url(#ID_brillo)\"/>  </g> </g> </svg>", n=0;
+function avaSvg(){ n++; var id='av'+n, s=SVG.replace(/ID_/g,id+'_'), m=new Date().getMonth();
+  var extra='';
+  if(m===11) extra='<g class="a-gorro"><path d="M54 66 Q70 6 132 20 Q160 30 150 70 Z" fill="#DC2626"/><path d="M132 20 Q168 22 170 52" stroke="#DC2626" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="171" cy="58" r="10" fill="#F8FAFC"/><rect x="50" y="60" width="100" height="16" rx="8" fill="#F8FAFC"/></g>';
+  else if(m>=5&&m<=7) extra='<g><rect x="68" y="90" width="28" height="18" rx="7" fill="#0F172A"/><rect x="104" y="90" width="28" height="18" rx="7" fill="#0F172A"/><rect x="95" y="96" width="10" height="3" fill="#0F172A"/><rect x="72" y="93" width="8" height="4" rx="2" fill="#fff" opacity=".35"/></g>';
+  // el extra va dentro de la cabeza, encima de todo
+  var i=s.lastIndexOf('</g> </g> </svg>'); if(i<0) i=s.lastIndexOf('</g>');
+  return extra?s.replace(/(<\/g>\s*<\/g>\s*<\/svg>)$/, extra+'$1'):s; }
+window.avaSvg=avaSvg;
+var CSS='#hbtn-agente.ava-on{position:relative;overflow:visible;font-size:0}'
+ +'#hbtn-agente .ava-h{position:absolute;left:50%;bottom:-3px;width:44px;height:52px;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}#hbtn-agente .ava-h svg{width:100%;height:100%;overflow:visible}'
+ +'.ava-b{position:fixed;z-index:9001;background:#fff;color:#0F172A;font-weight:800;font-size:13px;padding:9px 30px 9px 12px;border-radius:4px 16px 16px 16px;max-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.4);line-height:1.35;font-family:inherit;cursor:pointer;opacity:0;transform:scale(.6);transform-origin:0 0;transition:opacity .35s,transform .35s;pointer-events:none}'
+ +'.ava-b.on{opacity:1;transform:scale(1);pointer-events:auto}.ava-b small{display:block;color:#7C3AED;font-size:10.5px;font-weight:900;margin-bottom:2px}'
+ +'.ava-b:before{content:"";position:absolute;top:-7px;left:var(--fl,14px);border:7px solid transparent;border-top:0;border-bottom-color:#fff}'
+ +'.ava-b i{position:absolute;top:5px;right:8px;font-style:normal;color:#94A3B8;font-size:13px;padding:2px 4px}'
+ +'.a-cuerpo{animation:avFlota 3s ease-in-out infinite}@keyframes avFlota{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}'
+ +'.a-sombra{animation:avSom 3s ease-in-out infinite;transform-origin:100px 228px}@keyframes avSom{0%,100%{transform:scale(1)}50%{transform:scale(.85)}}'
+ +'.a-brazo{transform:rotate(62deg)}.ava-on.saluda .a-brazo,.agt-av.saluda .a-brazo{animation:avSal 1.6s ease-in-out}'
+ +'@keyframes avSal{0%,100%{transform:rotate(62deg)}20%{transform:rotate(-8deg)}35%{transform:rotate(12deg)}50%{transform:rotate(-8deg)}65%{transform:rotate(12deg)}85%{transform:rotate(-4deg)}}'
+ +'.ava-on.saluda .a-cabeza{animation:avCab 1.6s ease-in-out}@keyframes avCab{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg)}70%{transform:rotate(5deg)}}'
+ +'.a-ojos{animation:avOjo 3.7s infinite}@keyframes avOjo{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}'
+ +'.habla .a-boca{animation:avBoca .26s ease-in-out infinite;transform-origin:100px 120px}@keyframes avBoca{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.3)}}'
+ +'.agt-hdr .agt-av.ava-on{width:46px;height:54px;background:none!important;font-size:0;display:inline-flex;flex:none;margin:-6px 0 -6px -4px}.agt-hdr .agt-av.ava-on svg{width:100%;height:100%;overflow:visible}'
+ +'@media (prefers-reduced-motion:reduce){.a-cuerpo,.a-sombra,.a-ojos{animation:none}}';
+try{ var st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st); }catch(e){}
+function off(){ try{ return localStorage.getItem('tt_ava_off')==='1'; }catch(e){ return false; } }
+var W=null, B=null, Q=null;
+function crea(){ if(W) return; var h=document.getElementById('hbtn-agente'); if(!h) return; W=h; h.classList.add('ava-on'); h.innerHTML='<span class="ava-h">'+avaSvg()+'</span>';
+  B=document.createElement('div'); B.className='ava-b'; B.id='ava-b'; B.innerHTML='';
+  B.onclick=function(ev){ if(ev.target&&ev.target.tagName==='I'){ cierraB(); return; } abrir(Q); }; document.body.appendChild(B); }
+function abrir(q){ try{ cierraB(); if(typeof agtAbrirDesdeInicio==='function') agtAbrirDesdeInicio(); else if(typeof agtAbrir==='function') agtAbrir(); else return; if(q){ var n0=0; (function espera(){ n0++; var o=document.getElementById('agt-ov'), inp=o&&o.querySelector('input,textarea'); if(o&&getComputedStyle(o).display!=='none'&&inp){ setTimeout(function(){ try{ agtEnviar(q); }catch(e){} },300); } else if(n0<20) setTimeout(espera,250); })(); } }catch(e){} }
+function cierraB(){ if(B) B.classList.remove('on'); }
+function p2(x){ return (x<10?'0':'')+x; }
+function kHoy(o){ var d=new Date(); d.setDate(d.getDate()+(o||0)); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function ideas(){ var L=[], TV_=typeof TV!=='undefined'?TV:{}, t=TV_[kHoy(1)], m=new Date().getMonth();
+  try{ if(t&&/pernocta/.test(t.modo||'')&&t.lle) L.push(['Mañana duermes en '+String(t.lle).split('-')[0]+'. ¿Te digo el hotel? 🏨','¿Dónde duermo mañana?']);
+    if(t&&/^(ordinario|trabajado|art5152)$/.test(t.tipo||'')) L.push(['¿Quién va contigo mañana? Pregúntame 👋','¿Con quién voy mañana?']);
+    if(t&&t.tipo==='libre') L.push(['¡Mañana libras! 😎 ¿Quieres saber cuándo es el siguiente?','¿Cuándo es mi próximo libre?']); }catch(e){}
+  if(m===11) L.push(['¿Sabes cuánto te sube el sueldo en 2027? 💶','¿Cuánto me sube en 2027?']);
+  L.push(['¿Cuánto vas a cobrar este mes? Te lo calculo 💶','¿Cuánto voy a cobrar este mes?'],['¿Cuándo es tu próximo libre? 🏖️','¿Cuándo es mi próximo libre?'],
+    ['¿Qué hoteles tienen transfer? 🚐','¿Qué hoteles tienen transfer?'],['¿Te faltan horas para las 163? ⏱️','¿Me faltan horas para las 163?'],['¿Cuántos DOP te quedan? 📅','¿Cuántos DOP me quedan?']);
+  return L; }
+var iI=0;
+function bocadillo(){ try{ if(!W||!visible()||off()) return; coloca(); var L=ideas(), x=L[iI%L.length]; iI++; Q=x[1];
+  B.innerHTML='<small>MI AGENTE</small>'+x[0].replace(/[<>&]/g,'')+'<i>✕</i>'; coloca(); B.classList.add('on'); saluda();
+  setTimeout(cierraB, 7000); }catch(e){} }
+function saluda(){ try{ if(!W) return; W.classList.remove('saluda'); void W.offsetWidth; W.classList.add('saluda'); }catch(e){} }
+function visible(){ try{ var pc=document.getElementById('p-cal');
+  var tapado=['portal-perfil','portal-tripulante-acceso','portal-interventor-screen','portal-interventor-acceso'].some(function(id){ var e=document.getElementById(id); return e&&getComputedStyle(e).display!=='none'; });
+  var algoAbierto=!!document.querySelector('.ov.on, .tmw-ov.on, #mt-ov.on')||(function(){ var a=document.getElementById('agt-ov'); return a&&getComputedStyle(a).display!=='none'; })();
+  return !!(W&&W.offsetParent&&pc&&pc.classList.contains('on')&&!tapado&&!algoAbierto); }catch(e){ return false; } }
+function coloca(){ try{ var r=W.getBoundingClientRect(), w=B.offsetWidth||200, l=Math.max(8,Math.min(Math.round(r.left-4), window.innerWidth-w-8)); B.style.top=Math.round(r.bottom+10)+'px'; B.style.left=l+'px'; B.style.setProperty('--fl', Math.max(10,Math.round(r.left+r.width/2-l-7))+'px'); }catch(e){} }
+function ver(){ try{ if(off()){ if(W){ W.classList.remove('ava-on'); W.innerHTML='🤖'; W=null; } cierraB(); return; } crea(); if(!visible()) cierraB(); else if(B&&B.classList.contains('on')) coloca(); }catch(e){} }
+setInterval(ver, 800);
+(function primero(){ setTimeout(function(){ ver(); if(visible()&&!off()) bocadillo(); else primero(); }, 4000); })();
+setInterval(bocadillo, 28000);
+setInterval(function(){ if(B&&!B.classList.contains('on')) saluda(); }, 9000);
+// Dentro del agente: su cara en la cabecera y mueve la boca al contestar
+function cabecera(){ try{ var a=document.querySelector('#agt-ov .agt-hdr .agt-av'); if(a&&!a.classList.contains('ava-on')){ a.classList.add('ava-on'); a.innerHTML=avaSvg(); a.classList.add('saluda'); } }catch(e){} }
+function habla(ms){ try{ var a=document.querySelector('#agt-ov .agt-av'); if(!a) return; a.classList.add('habla'); clearTimeout(habla.t); habla.t=setTimeout(function(){ a.classList.remove('habla'); }, ms||1800); }catch(e){} }
+if(typeof window.agtAbrir==='function'){ var _ab=window.agtAbrir; window.agtAbrir=function(){ var r=_ab.apply(this, arguments); setTimeout(function(){ cabecera(); habla(1400); },60); return r; }; agtAbrir=window.agtAbrir; }
+if(typeof window.agtEnviar==='function'){ var _en=window.agtEnviar; window.agtEnviar=function(){ habla(2200); return _en.apply(this, arguments); }; agtEnviar=window.agtEnviar; }
+// Interruptor en Ajustes
+function ajustes(){ try{ var p=document.getElementById('p-ajustes'); if(!p||!p.classList.contains('on')||document.getElementById('ava-aj')) return;
+  var h='<div id="ava-aj" style="display:flex;align-items:center;gap:10px;margin:12px 12px 4px;padding:12px 14px;border-radius:14px;background:var(--s2,#132236);border:1px solid var(--div,#1E3350)">'
+   +'<div style="width:40px;height:46px;flex:none">'+avaSvg()+'</div><div style="flex:1;min-width:0"><b style="font-size:14px">Mi agente animado</b><div style="font-size:11.5px;color:var(--tx2,#94A3B8)">Arriba, en su botón: saluda y te sugiere preguntas. Si lo quitas, vuelve el 🤖.</div></div>'
+   +'<input type="checkbox" id="ava-chk" '+(off()?'':'checked')+' onchange="avaToggle(this.checked)" style="width:22px;height:22px;flex:none"></div>';
+  var dentro=p.querySelector('.scroll, .panel-scroll, .ps')||p; dentro.insertAdjacentHTML('afterbegin', h); }catch(e){} }
+window.avaToggle=function(v){ try{ localStorage.setItem('tt_ava_off', v?'0':'1'); ver(); if(typeof toast==='function') toast(v?'🙋 Tu agente animado vuelve':'Vuelve el botón 🤖 de siempre'); }catch(e){} };
+setInterval(ajustes, 900);
+})();
+</script>
+
+<script>
+/* ═══ NUEVO — Botones del día agrupados (pedido por Alex, con maqueta) ═══
+   A la vista: «Me han cambiado el tren», «Editar» y «⋯ Opciones» (más los propios de cada día:
+   «He trabajado este descanso», «Pinchar», «Registrar retraso»). Lo demás va en «⋯ Opciones»:
+   Solicitar cambio, Añadir otro turno, Copiar turno, Detalles, Compartir, Baja y Eliminar.
+   Cada opción llama a la misma función que el botón de antes. Todo en try/catch. */
+(function(){
+if(window.__diaOpc) return; window.__diaOpc=true;
+var CSS='.dct-foot-v2 .dct-btn-opc{background:var(--s2,#132236);border:1.5px solid #334155;color:var(--tx,#E2E8F0);border-radius:12px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;padding:11px 8px}'
+ +'.dct-foot-v2 .dct-btn-opc:active{transform:scale(.96)}'
+ +'#dop-ov{position:fixed;inset:0;z-index:2147480000;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center}'
+ +'#dop-ov .dop-s{width:100%;max-width:520px;background:var(--s1,#0B1628);border-top:1px solid var(--div,#1E3350);border-radius:22px 22px 0 0;padding:10px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px rgba(0,0,0,.5);max-height:85%;overflow:auto;animation:dopIn .22s ease-out}'
+ +'@keyframes dopIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}'
+ +'#dop-ov .dop-h{width:40px;height:4px;border-radius:3px;background:#334155;margin:0 auto 10px}'
+ +'#dop-ov .dop-t{font-weight:900;font-size:15px;color:var(--tx,#F8FAFC);margin:0 4px 4px}#dop-ov .dop-d{font-size:11.5px;color:var(--tx2,#94A3B8);margin:0 4px 6px}'
+ +'#dop-ov .dop-l{font-size:10px;font-weight:900;color:#64748B;letter-spacing:1px;margin:12px 4px 2px}'
+ +'#dop-ov button.dop-i{display:flex;gap:12px;align-items:center;width:100%;padding:11px 4px;border:0;border-bottom:1px solid var(--div,#1E3350);background:none;color:var(--tx,#F8FAFC);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}'
+ +'#dop-ov button.dop-i:active{background:rgba(255,255,255,.04)}#dop-ov .dop-i span{font-size:18px;width:24px;text-align:center;flex:none}#dop-ov .dop-i small{display:block;color:var(--tx2,#94A3B8);font-weight:500;font-size:11.5px}'
+ +'#dop-ov .dop-i.rojo{color:#F87171}#dop-ov .dop-x{width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1.5px solid var(--div,#1E3350);background:none;color:var(--tx,#F8FAFC);font:inherit;font-weight:800;cursor:pointer}';
+try{ var st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st); }catch(e){}
+var TRAB=/^(ordinario|trabajado|art5152|vuelta-pernocta|pernocta3-intermedio)$/;
+function cerrar(){ var o=document.getElementById('dop-ov'); if(o) o.remove(); }
+window.diaOpcCerrar=cerrar;
+window.diaOpcHaz=function(n){ try{ var a=window.__dopAcc&&window.__dopAcc[n]; cerrar(); if(a) setTimeout(a,60); }catch(e){} };
+// solo: 1 = día con un turno (tarjeta normal); 0 = día con varios turnos (cada tarjeta ya lleva su Editar/Eliminar)
+window.diaOpciones=function(k, solo){ try{ cerrar();
+  var t=(typeof selDay!=='undefined'&&selDay&&selDay.t)||(typeof TV!=='undefined'?TV[k]:null)||{}, tipo=t.tipo||'';
+  var A=[], h='';
+  function it(ic,tx,sub,fn,cls){ A.push(fn); return '<button class="dop-i'+(cls?' '+cls:'')+'" onclick="diaOpcHaz('+(A.length-1)+')"><span>'+ic+'</span><div>'+tx+(sub?'<small>'+sub+'</small>':'')+'</div></button>'; }
+  var f='';
+  try{ var d=new Date(k+'T12:00:00'); f=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}); }catch(e){}
+  h+='<div class="dop-t">Opciones del día</div>'+(f?'<div class="dop-d">'+f+'</div>':'');
+  h+='<div class="dop-l">TURNOS</div>';
+  h+=it('🔄','Solicitar cambio','Prepara el correo para pedir el cambio',function(){ abrirCambio(); });
+  h+=it('➕','Añadir otro turno','',function(){ guardarTurnoExtra(); });
+  if(TRAB.test(tipo)||tipo==='descanso') h+=it('📋','Copiar turno','A otros días',function(){ abrirCopiarTurno(k); });
+  if(solo){
+    h+='<div class="dop-l">VER Y COMPARTIR</div>';
+    h+=it('🗒️','Detalles','',function(){ verDetallesEnHistorial(k); });
+    h+=it('📤','Compartir','',function(){ compartirTurnoSeleccionado(); });
+    h+='<div class="dop-l">OTRAS</div>';
+    if(tipo!=='baja'&&tipo!=='vacaciones') h+=it('🏥','Convertir en baja laboral','',function(){ convertirTurnoEnBaja(k); });
+    h+=it('🗑️','Eliminar este día','',function(){ pedirEliminar(); },'rojo');
+  }
+  window.__dopAcc=A;
+  var o=document.createElement('div'); o.id='dop-ov'; o.onclick=function(ev){ if(ev.target===o) cerrar(); };
+  o.innerHTML='<div class="dop-s"><div class="dop-h"></div>'+h+'<button class="dop-x" onclick="diaOpcCerrar()">Cerrar</button></div>';
+  document.body.appendChild(o);
+}catch(e){ try{ console.warn('diaOpciones',e); }catch(_){} } };
+// «Me han cambiado el tren» siempre justo encima de «Editar / ⋯ Opciones»
+function coloca(){ ['dia-card-body','dia-area'].forEach(function(id){ try{ var b=document.getElementById(id); if(!b) return;
+  var r=b.querySelector('.dct-foot-v2 .dct-opc-row'), c=b.querySelector('.dct-foot-v2 .tmw-crow');
+  var cs=b.querySelectorAll('.dct-foot-v2 .tmw-crow'); for(var i=1;i<cs.length;i++) cs[i].remove();
+  if(r&&c&&r.previousElementSibling!==c&&r.parentNode===c.parentNode) r.parentNode.insertBefore(c, r); }catch(e){} }); }
+function obs(){ ['dia-card-body','dia-area'].forEach(function(id){ var b=document.getElementById(id); if(b&&!b.__dopObs){ b.__dopObs=true; new MutationObserver(function(){ setTimeout(coloca,0); }).observe(b,{childList:true,subtree:true}); } }); }
+obs(); setInterval(obs, 1500);
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') cerrar(); });
 })();
 </script>
 
