@@ -5430,7 +5430,7 @@ function megafoniaDingDong(ctx, t){
   <div class="at-body">
 
     <!-- ═══ PANEL 1: SELECTOR DE BASE ═══ -->
-    <div class="at-panel on" id="panel-select">
+    <div class="at-panel" id="panel-select"><!-- CAMBIO — Confirmado por Alex: ya no es la pantalla de entrada; solo sale si no se puede cargar el horario o falta la Estación Base -->
       <div class="sel-wrap">
         <div class="sel-intro">
           <div class="sel-ico">🗂️</div>
@@ -5628,10 +5628,10 @@ function megafoniaDingDong(ctx, t){
          mantienen EXACTAMENTE los mismos id — toda la lógica de
          búsqueda ya existente (doSearch, etc.) sigue funcionando sin
          tocar nada de eso, solo cambia cómo se presentan por fuera. -->
-    <div class="at-panel" id="panel-app">
+    <div class="at-panel on" id="panel-app">
 
       <!-- Selector inicial: dos tarjetas grandes -->
-      <div id="comp-selector">
+      <div id="comp-selector" class="tt-cargando">
         <!-- NUEVO — Confirmado por Alex: selector de mes del Horario
              General (se rellena desde hgPintarSelectorMes(), llamada
              desde activateBase()). Vacío/oculto si solo hay un mes
@@ -5662,11 +5662,13 @@ function megafoniaDingDong(ctx, t){
             </div>
             <div class="c4-arr">›</div>
           </div>
-          <div class="c4-card" onclick="agtAbrir()" style="border-color:rgba(124,58,237,.45);background:linear-gradient(135deg,rgba(124,58,237,.14),rgba(37,99,235,.10))">
-            <div class="c4-ico" style="background:linear-gradient(135deg,#7C3AED,#2563EB);color:#fff">🤖</div>
+          <!-- CAMBIO — Confirmado por Alex: sin «Mi agente» (ya está arriba) y con «Cambios de turno» como una tarjeta más. -->
+          <div class="c4-card tt-cc" onclick="ttCompCambios()">
+            <div class="c4-ico" style="background:rgba(249,115,22,.15);color:var(--nar2)">🔄</div>
             <div>
-              <div class="c4-info-tit">Mi agente</div>
-              <div class="c4-info-sub">Pregúntale con quién cambiar un turno, quién libra o quién está de vacaciones</div>
+              <div class="c4-info-tit">Cambios de turno</div>
+              <div class="c4-info-sub">Publica o busca cambios</div>
+              <span id="ttCompCambiosBadge" style="display:none"></span>
             </div>
             <div class="c4-arr">›</div>
           </div>
@@ -29394,7 +29396,8 @@ function hgPintarSelectorMes(){
   // VUELVE — Confirmado por Alex: botones con el mes anterior, el actual y el siguiente (solo los subidos).
   var meses = _hgMesesSelector();
   if(meses.length<2){ zona.innerHTML = ''; return; }
-  var actual = (typeof BASES!=='undefined' && BASES.global && BASES.global.mesAnio) ? BASES.global.mesAnio : meses[0];
+  var _hoyD = new Date(), _hoyM = {anio:_hoyD.getFullYear(), mes:_hoyD.getMonth()+1};
+  var actual = (typeof BASES!=='undefined' && BASES.global && BASES.global.mesAnio) ? BASES.global.mesAnio : (meses.filter(function(x){ return x.anio===_hoyM.anio && x.mes===_hoyM.mes; })[0] || meses[0]);
   zona.innerHTML = '<div class="hg-mes-sel-lbl">📅 Buscar en el mes</div>'
     + '<div class="hg-mes-sel-row">'
     + meses.map(function(m, i){
@@ -29518,6 +29521,7 @@ window.abrirAccesoBuscadorCompaneros = function(){
     // antes de llamar a esta función — NO hay que volver a llamar a
     // goP() aquí, o se entra en un bucle infinito entre las dos).
     var statusElSinBase = document.getElementById('estadoHorarioGlobalBuscador');
+    try{ showPanel('panel-select'); }catch(e){}
     if(statusElSinBase){
       statusElSinBase.innerHTML = '⚠️ Antes de usar el Buscador de Compañeros, configura tu Estación Base.'
         + '<br><button onclick="goP(\'ajustes\')" style="margin-top:8px;padding:8px 14px;background:rgba(37,99,235,.15);border:1px solid rgba(37,99,235,.4);border-radius:8px;color:#93c5fd;font-size:12px;font-weight:700;cursor:pointer">⚙️ Ir a Ajustes</button>';
@@ -29683,6 +29687,11 @@ function renderTarjetaHorarioListo(){
   if(ic){ ic.textContent = '✅'; ic.className = 'hgct-ic'; ic.style.background = 'rgba(34,197,94,.15)'; ic.style.color = '#4ADE80'; }
   if(tit) tit.textContent = 'Ver compañeros';
   if(meta) meta.textContent = 'Horario ya sincronizado — toca para buscar';
+  // NUEVO — Confirmado por Alex: en cuanto el horario está listo se entra directo al buscador.
+  try{ var ps = document.getElementById('panel-select'), acc = document.getElementById('cambiosTurnoAcordeon');
+    var csl = document.getElementById('comp-selector'), cargando = csl && csl.classList.contains('tt-cargando');
+    if(csl) csl.classList.remove('tt-cargando');
+    if(cargando || (ps && ps.classList.contains('on') && !(acc && acc.style.display!=='none' && ps.contains(acc)))) card.onclick(); }catch(e){}
 }
 
 window.abrirBuscadorConHorarioGlobal = async function(){
@@ -29719,8 +29728,14 @@ window.abrirBuscadorConHorarioGlobal = async function(){
   // la app. Ahora todo el bloque está blindado con try/catch, y si
   // falla, aparece un botón para reintentar sin salir de la pestaña.
   renderTarjetaHorarioSincronizando();
+  // NUEVO — Confirmado por Alex: mientras carga se enseña ya la pantalla de los botones (apagados), no la antigua.
+  try{ var csel = document.getElementById('comp-selector');
+    if(csel){ showPanel('panel-app'); mostrarSelectorCompaneros(); csel.classList.add('tt-cargando');
+      if(window.__ttCompPintarCargando) __ttCompPintarCargando(); } }catch(eCarga){}
   try{
     var ok = await _cargarHorarioMesActualOSiguiente();
+    if(!ok){ try{ document.getElementById('comp-selector').classList.remove('tt-cargando'); showPanel('panel-select');
+      document.getElementById('hdrTitulo').textContent = 'App Turno'; document.getElementById('hdrPill').textContent = 'Busca a un compañero por nombre o por tren'; }catch(e2){} }
     if(ok){
       // FIX — Confirmado por el usuario: antes esto marcaba la sesión como "ya
       // vista" apenas terminaba de sincronizar, sin que la persona hubiera
@@ -29738,6 +29753,7 @@ window.abrirBuscadorConHorarioGlobal = async function(){
     }
   }catch(errHorarioFatal){
     console.log('Fallo crítico cargando el Horario General:', errHorarioFatal);
+    try{ document.getElementById('comp-selector').classList.remove('tt-cargando'); showPanel('panel-select'); }catch(e3){}
     if(statusEl){
       statusEl.innerHTML = 'Ocurrió un error inesperado cargando el horario: '+(errHorarioFatal&&errHorarioFatal.message?errHorarioFatal.message:String(errHorarioFatal))
         + '<br><button onclick="abrirBuscadorConHorarioGlobal()" style="margin-top:8px;padding:8px 14px;background:rgba(37,99,235,.15);border:1px solid rgba(37,99,235,.4);border-radius:8px;color:#93c5fd;font-size:12px;font-weight:700;cursor:pointer">🔄 Reintentar</button>';
@@ -29753,15 +29769,9 @@ window.abrirBuscadorConHorarioGlobal = async function(){
   // que ni su propio try/catch interno capturase (por ejemplo, un
   // error de referencia), este bloque lo atrapa y lo muestra de
   // todas formas — nunca debe fallar en silencio.
-  try{
-    await cargarIntervencionGlobalDesdeAdmin();
-  }catch(errIntervencionFatal){
-    try{
-      toast('🛑 Fallo crítico Intervención: '+(errIntervencionFatal&&errIntervencionFatal.message?errIntervencionFatal.message:errIntervencionFatal));
-    }catch(errToastRoto){
-      alert('Fallo crítico Intervención: '+errIntervencionFatal);
-    }
-  }
+  // CAMBIO — Confirmado por Alex: Compañeros ya no carga la Intervención (no se usa aquí y daba el aviso
+  // «el admin aún no ha publicado ninguna Intervención»). El portal de Interventor la sigue cargando igual.
+
 };
 
 // NUEVO — MISMA carga de datos que abrirBuscadorConHorarioGlobal()
@@ -31005,6 +31015,8 @@ document.getElementById('go-new').addEventListener('click', async ()=>{
 
 function activateBase(key){
   activeBaseKey = key;
+  try{ var _cs = document.getElementById('comp-selector'); if(_cs) _cs.classList.remove('tt-cargando'); }catch(e){}
+  try{ if(key==='global' && window.__ttCompListo) setTimeout(window.__ttCompListo, 0); }catch(e){}
   // NUEVO — privacidad: quien pidió no aparecer no sale en ningún listado (ver PRIVACIDAD:INICIO)
   if(window.privFiltrarEmpleados && BASES[key] && BASES[key].data) BASES[key].data = window.privFiltrarEmpleados(BASES[key].data);
   activeBase = BASES[key];
@@ -31034,7 +31046,8 @@ function activateBase(key){
   var yaHayDetalleAbierto = (function(){
     var dn = document.getElementById('comp-detalle-nombre');
     var dt = document.getElementById('comp-detalle-tren');
-    return (dn && dn.style.display !== 'none') || (dt && dt.style.display !== 'none');
+    var dh = document.getElementById('comp-detalle-hora');
+    return (dn && dn.style.display !== 'none') || (dt && dt.style.display !== 'none') || (dh && dh.style.display !== 'none');
   })();
   if(!yaHayDetalleAbierto && typeof mostrarSelectorCompaneros==='function') mostrarSelectorCompaneros();
   // NUEVO — Confirmado por Alex: refresca el selector de mes cada vez
@@ -31684,6 +31697,8 @@ function mostrarSelectorCompaneros(){
   document.getElementById('comp-selector').style.display = '';
   document.getElementById('comp-detalle-nombre').style.display = 'none';
   document.getElementById('comp-detalle-tren').style.display = 'none';
+  // ARREGLO — al volver desde «Por hora de salida» su calendario se quedaba visible debajo.
+  var dh = document.getElementById('comp-detalle-hora'); if(dh) dh.style.display = 'none';
 }
 function mostrarDetalleCompaneros(tipo){
   document.getElementById('comp-selector').style.display = 'none';
@@ -42774,13 +42789,28 @@ function nomEst(c){ try{ return (typeof _pdfTraducirEstacion==='function'&&_pdfT
 function hhmm(m){ if(m==null||isNaN(m)) return ''; m=((m%1440)+1440)%1440; return p2(Math.floor(m/60))+':'+p2(m%60); }
 var LIBRE={libre:'Libre',descanso:'Descanso',dop:'DOP',vacaciones:'Vacaciones',comp:'Compensatorio',baja:'Baja',reserva:'Reserva'};
 // ── Tu turno de un día (solo para enseñarlo; nunca se toca) ──
-function miViaje(k){ var r={}; try{ r=buscarTurnoPorFecha(k)||{}; }catch(e){}
+// NUEVO — Confirmado por Alex: si ese día ya tiene un cambio, lo que cuenta para el siguiente cambio es lo que
+// tienes AHORA (el cambio), no tu turno grafiado. Ej.: pernocta → cambiada por libre → ese libre se puede cambiar
+// por una ida y vuelta de un solo día.
+function cambioDe(k){ try{ return ((typeof TV2!=='undefined'&&TV2[k])||[]).filter(function(r){ return r&&r.turno_referencia_externa; })[0]||null; }catch(e){ return null; } }
+function cbLibreDe(cb){ return !!(cb&&(cb.companeroTeniaDescanso||(!cb.numTren&&!cb.numTrenVuelta&&!(cb.tramos||[]).some(function(x){ return x&&x.tren; })))); }
+function miViaje(k){ var cb=cambioDe(k);
+  if(cb){ var tv=(typeof TV!=='undefined'?TV[k]:null)||{};
+    if(cbLibreDe(cb)) return {k0:k, n:1, dias:[k], t:tv, cb:cb, cbLibre:true};
+    if(cb.cambioGrupo&&/pernocta/.test(cb.tipoServicio||'')){ var ds=Object.keys(TV2||{}).filter(function(x){ return (TV2[x]||[]).some(function(r){ return r&&r.cambioGrupo===cb.cambioGrupo; }); }).sort();
+      if(ds.length) return {k0:ds[0], n:ds.length, dias:ds, t:(TV[ds[0]]||tv), cb:cb}; }
+    return {k0:k, n:1, dias:[k], t:tv, cb:cb}; }
+  var r={}; try{ r=buscarTurnoPorFecha(k)||{}; }catch(e){}
   var t=r.t||(typeof TV!=='undefined'?TV[k]:null), k0=r.k||k;
   var n=t&&t.modo==='pernocta3'?3:t&&t.modo==='pernocta'?2:1;
   if(!t||!/^(ordinario|trabajado|art5152|vuelta-pernocta|pernocta3-intermedio)$/.test(t.tipo||'')) n=1;
   var dias=[]; for(var i=0;i<n;i++) dias.push(masDias(k0,i));
   return {k0:k0, n:n, dias:dias, t:t}; }
-function miDia(k){ var t=typeof TV!=='undefined'?TV[k]:null;
+function miDia(k){ var cb=cambioDe(k);
+  if(cb){ if(cbLibreDe(cb)) return '🔄 <b>Libre</b> <span style="color:#94A3B8">(por tu cambio'+(cb.companeroNombre?' con '+E(String(cb.companeroNombre).split(',').pop().trim())+'':'')+')</span>';
+    var trc=[cb.numTren,cb.numTrenVuelta].filter(Boolean).map(E).join(' / ');
+    return '🔄 <b>'+(trc||'Cambio')+'</b>'+(cb.lle?' → '+E(nomEst(cb.lle)):'')+(cb.hF?'<br><span style="color:#94A3B8">'+E(cb.hF)+'–'+E(cb.hL||'')+'</span>':''); }
+  var t=typeof TV!=='undefined'?TV[k]:null;
   if(!t){ var r={}; try{ r=buscarTurnoPorFecha(k)||{}; }catch(e){} var o=r.t;
     if(o&&r.k&&r.k!==k) return (o.numTrenVuelta?'<b>'+E(o.numTrenVuelta)+'</b> ':'')+'vuelta de '+E(nomEst(o.lle||''));
     return '<span style="color:#64748B">Sin turno</span>'; }
@@ -42905,7 +42935,7 @@ function ponBoton(){ ['dia-card-body','dia-area'].forEach(function(id){ try{ var
 // El botón del día: primero pregunta quién
 var _orig=window.tmwCambiaTren;
 if(typeof _orig==='function') window.tmwCambiaTren=function(){ try{ if(typeof selDay==='undefined'||!selDay) return;
-  var vj=miViaje(selDay.k), tt=vj.t||{}, emp=/^(ordinario|trabajado|art5152|vuelta-pernocta|pernocta3-intermedio)$/.test(tt.tipo||'')?'trab':(tt.tipo==='reserva'?'res':'');
+  var vj=miViaje(selDay.k), tt=vj.t||{}, emp=vj.cbLibre?'':(/^(ordinario|trabajado|art5152|vuelta-pernocta|pernocta3-intermedio)$/.test(tt.tipo||'')?'trab':(tt.tipo==='reserva'?'res':''));
   C={k:selDay.k, viaje:vj, quien:emp?null:'comp', que:null, orig:_orig, emp:emp}; paso1(); }catch(e){ console.log('cb',e); return _orig(); } };
 })();
 </script>
@@ -43140,6 +43170,75 @@ if(_prev){ window.agtEnviar=async function(texto){ try{
     return prev.apply(this, arguments);
   };
   try{ agtEnviar = window.agtEnviar; }catch(e){}
+})();
+</script>
+<script>
+/* ═══ NUEVO — Confirmado por Alex: Compañeros entra directo al buscador (sin la pantalla «Ver compañeros»),
+   botones en tarjetas cuadradas de dos en dos, «Cambios de turno» como una tarjeta más y sin «Mi agente»
+   (ya está arriba). Si el horario aún no está, se sigue viendo el aviso «Sincronizando» de siempre. ═══ */
+(function(){
+  var css = document.createElement('style');
+  css.textContent = '#comp-selector .c4-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}'
+    + '#comp-selector .c4-card{flex-direction:column;justify-content:flex-start;text-align:center;gap:8px;padding:18px 10px;min-height:150px;border-radius:20px}'
+    + '#comp-selector .c4-card .c4-ico{width:54px;height:54px;font-size:26px}'
+    + '#comp-selector .c4-card .c4-arr{display:none}'
+    + '#comp-selector .c4-card .c4-info-tit{font-size:15px}'
+    + '#comp-selector .c4-card .c4-info-sub{font-size:11.5px;line-height:1.3;margin-top:3px}'
+    + '#switchBaseBtn{display:none!important}'
+    + '#ttCompCambiosBadge{display:inline-block;background:var(--nar);color:#1a1306;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:20px;margin-top:4px}';
+  document.head.appendChild(css);
+  // El acordeón de cambios es uno solo: se lleva a la pantalla donde se abre.
+  function acordeonA(dest, despues){
+    var acc = document.getElementById('cambiosTurnoAcordeon'); if(!acc || !dest) return;
+    if(despues){ if(acc.previousElementSibling!==dest) dest.parentNode.insertBefore(acc, dest.nextSibling); }
+    else if(acc.parentNode!==dest) dest.appendChild(acc);
+  }
+  window.ttCompCambios = function(){
+    acordeonA(document.getElementById('comp-selector'));
+    if(typeof toggleCambiosTurnoAcordeon==='function') toggleCambiosTurnoAcordeon();
+  };
+  var ct = document.getElementById('ctTriggerCard');
+  if(ct){ ct.addEventListener('click', function(){ var g = document.querySelector('#panel-select .hgct-grid'); if(g) acordeonA(g, true); }, true); }
+  // Copia el número de cambios pendientes en la tarjeta nueva
+  setInterval(function(){
+    var o = document.getElementById('cambiosTurnoBadgeCount'), n = document.getElementById('ttCompCambiosBadge'); if(!o || !n) return;
+    var ver = o.style.display !== 'none' && (o.textContent||'').trim();
+    n.style.display = ver ? '' : 'none'; if(ver && n.textContent!==o.textContent) n.textContent = o.textContent;
+  }, 1500);
+})();
+</script>
+<script>
+/* ═══ NUEVO — Confirmado por Alex: Compañeros sale ya como queda al final (cabecera, meses y tarjetas
+   encendidas) mientras se actualiza el horario por detrás. Si tocas una tarjeta antes de que termine,
+   se abre en cuanto está listo. ═══ */
+(function(){
+  var K = 'ttCompUltimo';
+  function leer(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
+  window.__ttCompGuardar = function(){ try{
+    var B = BASES && BASES.global; if(!B || !B.data || !B.data.length) return;
+    localStorage.setItem(K, JSON.stringify({t:B.label||'', p:'📍 '+(B.month||''), meses:window._hgMesesDisponibles||[]}));
+  }catch(e){} };
+  // Mientras carga: lo último que se vio
+  window.__ttCompPintarCargando = function(){ try{
+    var u = leer();
+    document.getElementById('hdrTitulo').textContent = (u && u.t) || 'Horario General';
+    document.getElementById('hdrPill').textContent = (u && u.p) || '📍 Actualizando…';
+    if(u && u.meses && u.meses.length && !(window._hgMesesDisponibles||[]).length) window._hgMesesDisponibles = u.meses;
+    if(typeof hgPintarSelectorMes==='function') hgPintarSelectorMes();
+  }catch(e){} };
+  // Toque en una tarjeta antes de tiempo: se apunta y se abre al terminar
+  var pendiente = null;
+  document.addEventListener('click', function(ev){
+    var cs = document.getElementById('comp-selector'); if(!cs || !cs.classList.contains('tt-cargando')) return;
+    var c = ev.target.closest && ev.target.closest('#comp-selector .c4-card'); if(!c || c.classList.contains('tt-cc')) return;
+    var m = String(c.getAttribute('onclick')||'').match(/mostrarDetalleCompaneros\('(\w+)'\)/); if(!m) return;
+    ev.stopPropagation(); ev.preventDefault(); pendiente = m[1];
+    if(typeof toast==='function') toast('⏳ Un segundo, termino de cargar el horario…');
+  }, true);
+  window.__ttCompListo = function(){
+    window.__ttCompGuardar();
+    if(pendiente){ var t = pendiente; pendiente = null; setTimeout(function(){ try{ mostrarDetalleCompaneros(t); }catch(e){} }, 0); }
+  };
 })();
 </script>
 </body>
