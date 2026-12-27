@@ -8621,7 +8621,7 @@ var TUTORIAL_TEMAS = [
   {
     ico: '🔁', titulo: 'Cambiar el tipo de un turno ya puesto',
     pasos: [
-      'Abre el día y pulsa el botón <b>Cambio</b>.',
+      'Abre el día y pulsa <b>⋯ Opciones</b> → <b>Cambio de turno</b>.',
       'Elige la opción <b>🔁 Cambiar tipo de turno</b> (la otra opción es para solicitar un cambio con un compañero, es distinta).',
       'Elige el nuevo tipo (Ordinario, Art.51/52, o HTDL) y, si aplica, cómo se compensa.',
       'El turno se actualiza en el mismo día, sin borrar ni volver a escribir nada — si era una pernocta, se aplica a la ida y la vuelta juntas.'
@@ -13577,7 +13577,17 @@ function renderSlide(gridId, fecha){
         + (hayCambioTurno ? '<span class="dc-punto dc-punto-cambio"></span>' : '')
         + '</span>'
       : '';
-    c.innerHTML=puntos+tv2Bg+trenBadge+'<span>'+d+'</span>'+(t&&!isS?'<span class="dc-ico">'+(TIPO_INFO[t.tipo]?TIPO_INFO[t.tipo].ico:'')+'</span>':(mostrarIconoLibrePrevisto&&!isS?'<span class="dc-ico">'+iconoLibrePrevisto.ico+'</span>':''))+'<span class="dc-check-borrar">✓</span>';
+    // NUEVO — Confirmado por Alex (maqueta): si el día tiene un CAMBIO (registro informativo en TV2),
+    // la casilla enseña el turno del cambio (icono, tren y color) con un 🔄 en vez del «+1».
+    // Solo cambia cómo se ve la casilla: TV/TV2 y las horas no se tocan.
+    var _cbV = (typeof _celdaCambio==='function') ? _celdaCambio(k) : null;
+    if(_cbV){
+      if(t && TIPO_INFO[t.tipo] && TIPO_INFO[t.tipo].cls) c.className = (' '+c.className+' ').replace(' '+TIPO_INFO[t.tipo].cls+' ',' ').trim();
+      c.className += ' '+_cbV.cls+' dc-cambio';
+      trenBadge = _cbV.tren ? '<span style="position:absolute;bottom:1px;left:50%;transform:translateX(-50%);font-size:6px;line-height:1;white-space:nowrap;background:rgba(148,163,184,.45);color:#fff;border-radius:3px;padding:1px 3px;font-weight:900;letter-spacing:.2px">'+_cbV.tren+'</span>' : '';
+      tv2Bg = '<span style="position:absolute;top:1px;left:1px;font-size:7px;background:#F59E0B;color:#1a0a00;border-radius:4px;padding:0 2px;line-height:1.35;font-weight:900">🔄'+(_cbV.otros>0?'+'+_cbV.otros:'')+'</span>';
+    }
+    c.innerHTML=puntos+tv2Bg+trenBadge+'<span>'+d+'</span>'+(_cbV&&!isS?'<span class="dc-ico">'+_cbV.ico+'</span>':(t&&!isS?'<span class="dc-ico">'+(TIPO_INFO[t.tipo]?TIPO_INFO[t.tipo].ico:'')+'</span>':(mostrarIconoLibrePrevisto&&!isS?'<span class="dc-ico">'+iconoLibrePrevisto.ico+'</span>':'')))+'<span class="dc-check-borrar">✓</span>';
     // FIX closure: capturar d, k, t correctamente en cada iteración
     // NUEVO — modo selección para borrado múltiple (maqueta A): tap
     // normal sigue abriendo el día como siempre; mantener pulsado
@@ -21735,6 +21745,24 @@ function renderTV2Bloque(kk){
     + '</div>';
 }
 
+// NUEVO — Qué enseña la casilla de un día con CAMBIO (registro informativo turno_referencia_externa en TV2).
+// Devuelve null si no hay cambio. ico/cls según el turno del cambio; «otros» = turnos añadidos que no son cambio.
+function _celdaCambio(kk){ try{
+  var L=(typeof TV2!=='undefined'&&TV2&&TV2[kk])||[]; if(!L.length) return null;
+  var r=null, otros=0; L.forEach(function(x){ if(x&&x.turno_referencia_externa){ if(!r) r=x; } else otros++; }); if(!r) return null;
+  if(r.companeroTeniaDescanso||(!r.numTren&&!r.numTrenVuelta&&!(r.tramos&&r.tramos.length))){
+    var res=String(r.cambioLibre||'').toUpperCase()==='R';
+    return {ico:res?'⏳':'🧘', cls:res?'dc-res':'dc-des', tren:'', otros:otros}; }
+  // ¿Es un día que sigue a otro del mismo cambio (pernocta)? → 🌙 y solo su tren
+  var d=new Date(kk+'T12:00:00'); d.setDate(d.getDate()-1);
+  var kp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var ts=String(r.tipoServicio||'');
+  var prev=((TV2[kp]||[]).filter(function(x){ return x&&x.turno_referencia_externa; })[0])||null;
+  var sigue=!!(prev&&((r.cambioGrupo&&prev.cambioGrupo===r.cambioGrupo&&!r.cambioSecuencia)||(!r.cambioGrupo&&/pernocta/.test(ts))));
+  if(sigue) return {ico:'🌙', cls:'dc-res', tren:String(r.numTrenVuelta||r.numTren||''), otros:otros};
+  var nI=String(r.numTren||''), nV=String(r.numTrenVuelta||''), per=/pernocta/.test(ts);
+  return {ico:'🚂', cls:'dc-ord', tren:(nI&&nV&&nI!==nV&&!per)?nI+' - '+nV:(nI||nV), otros:otros};
+}catch(e){ return null; } }
 function getTV2Badge(kk){
   return (TV2[kk]&&TV2[kk].length)
     ? '<span style="position:absolute;bottom:1px;left:1px;font-size:7px;background:var(--acc);color:#fff;border-radius:4px;padding:0 3px;line-height:1.4;font-weight:800">+'+TV2[kk].length+'</span>'
@@ -29351,12 +29379,20 @@ function _hgListarMesesUnicos(filasConMes){
 // borra el código de los chips (mismo criterio que con Novedades): si
 // algún día se quiere volver a este modelo, basta con quitar el
 // "return" de aquí abajo.
+function _hgIdxHoy(){ var d = new Date(); return d.getFullYear()*12 + d.getMonth()+1; }
+function _hgMesesSelector(){
+  var h = _hgIdxHoy();
+  return (window._hgMesesDisponibles || []).filter(function(m){ var i = m.anio*12+m.mes; return i>=h-1 && i<=h+1; })
+    .slice().sort(function(a,b){ return (a.anio*12+a.mes)-(b.anio*12+b.mes); });
+}
+window._hgMesesSelector = _hgMesesSelector;
 var _hgCargandoMes = null; // {anio,mes} mientras esa carga está en curso, o null si no hay ninguna
 function hgPintarSelectorMes(){
   var zona = document.getElementById('hgMesSelectorZona');
-  if(zona) zona.innerHTML = '';
-  return;
-  var meses = window._hgMesesDisponibles || [];
+  if(!zona) return;
+  zona.innerHTML = '';
+  // VUELVE — Confirmado por Alex: botones con el mes anterior, el actual y el siguiente (solo los subidos).
+  var meses = _hgMesesSelector();
   if(meses.length<2){ zona.innerHTML = ''; return; }
   var actual = (typeof BASES!=='undefined' && BASES.global && BASES.global.mesAnio) ? BASES.global.mesAnio : meses[0];
   zona.innerHTML = '<div class="hg-mes-sel-lbl">📅 Buscar en el mes</div>'
@@ -29365,7 +29401,7 @@ function hgPintarSelectorMes(){
         var on = (m.anio===actual.anio && m.mes===actual.mes);
         var cargando = _hgCargandoMes && _hgCargandoMes.anio===m.anio && _hgCargandoMes.mes===m.mes;
         return '<div class="hg-mes-chip '+(on?'on':'')+(cargando?' cargando':'')+'" onclick="hgElegirMes('+m.anio+','+m.mes+')">'
-          + '<div class="hg-mes-chip-mes">'+(cargando?'⏳ ':'')+MESES_CORTO_HG[m.mes-1]+(i===0 && !cargando?'<span class="hg-mes-chip-dot"></span>':'')+'</div>'
+          + '<div class="hg-mes-chip-mes">'+(cargando?'⏳ ':'')+MESES_CORTO_HG[m.mes-1]+((m.anio*12+m.mes)===_hgIdxHoy() && !cargando?'<span class="hg-mes-chip-dot"></span>':'')+'</div>'
           + '<div class="hg-mes-chip-anio">'+m.anio+'</div>'
         + '</div>';
       }).join('')
@@ -38025,7 +38061,21 @@ function ahoraMin(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
 // vuelta → continuidad de la vuelta. Sin repetir el mismo número.
 function mtHoy(){ return mtDelDia(hoyK()); }
 // ARREGLO — los trenes de un día cualquiera (para «Mi tren» también hacen falta los de ayer).
-function mtDelDia(k){ var t=(typeof TV!=='undefined'&&TV[k])||null, l=[]; if(!t) return l;
+// NUEVO — Confirmado por Alex: si ese día hay un CAMBIO (registro informativo en TV2), «Mi tren» usa los trenes
+// del cambio, no los del turno grafiado. Si con el cambio ese día no hay tren (el compañero libraba), no hay tren.
+function mtDelCambio(k){ try{ var L=(typeof TV2!=='undefined'&&TV2&&TV2[k])||[], r=null;
+  for(var i=0;i<L.length;i++) if(L[i]&&L[i].turno_referencia_externa){ r=L[i]; break; } if(!r) return null;
+  var l=[], tr=(r.tramos||[]).filter(function(x){ return x&&x.tren; });
+  if(r.companeroTeniaDescanso&&!r.numTren&&!r.numTrenVuelta&&!tr.length) return l;
+  var porTramo=tr.length>1&&tr.every(function(x){ return !/[\/,-]/.test(String(x.tren)); });
+  if(porTramo) tr.forEach(function(x){ l.push({n:num(x.tren), sal:x.estacionInicio||'', lle:x.estacionFinal||'', hS:x.horaInicio||'', hL:x.horaFinal||''}); });
+  else { var t0=tr[0]||{};
+    if(r.numTren) l.push({n:num(r.numTren), sal:r.sal||t0.estacionInicio||AJ.base||'', lle:(r.numTrenVuelta?'':(r.lle||t0.estacionFinal||'')), hS:r.hF||t0.horaInicio||'', hL:r.numTrenVuelta?'':(r.hL||t0.horaFinal||'')});
+    if(r.numTrenVuelta) l.push({n:num(r.numTrenVuelta), sal:'', lle:r.lle||t0.estacionFinal||AJ.base||'', hS:'', hL:r.hL2||r.hL||t0.horaFinal||''}); }
+  var visto={}; return l.filter(function(x){ if(!x.n||visto[x.n]) return false; visto[x.n]=1; return true; });
+}catch(e){ return null; } }
+function mtDelDia(k){ var cb=mtDelCambio(k); if(cb) return cb;
+  var t=(typeof TV!=='undefined'&&TV[k])||null, l=[]; if(!t) return l;
   function cont(arr){ (arr||[]).forEach(function(c){ if(c&&c.tren) l.push({n:num(c.tren), sal:c.salida||'', lle:c.llegada||'', hS:c.horaInicio||'', hL:c.horaFin||'', cont:true}); }); }
   if(t.numTren) l.push({n:num(t.numTren), sal:t.sal||AJ.base||'', lle:t.lle||'', hS:t.hF||'', hL:t.hL||''});
   cont(t.continuidad);
@@ -38041,7 +38091,9 @@ function mtInfo(n){ n=num(n); var h=mtHoy().filter(function(x){ return x.n===n; 
 function rK(n){ return hoyK()+'|'+num(n); }
 function mtRet(n){ return (mtG().ret||{})[rK(n)]; }
 function mtRetPon(n,min){ var o=mtG(); o.ret=o.ret||{}; if(min==null) delete o.ret[rK(n)]; else o.ret[rK(n)]={m:min, t:Date.now()}; mtP(o); }
-function mtReciente(n){ var o=mtG(); o.rec=[num(n)].concat((o.rec||[]).filter(function(x){ return x!==num(n); })).slice(0,6); mtP(o); }
+// CAMBIO — Confirmado por Alex: ya no se guardan los últimos trenes mirados (al volver a abrir, va a tu tren del día)
+function mtReciente(n){ try{ var o=mtG(); if(o.rec){ delete o.rec; mtP(o); } }catch(e){} }
+try{ (function(){ var o=mtG(); if(o.rec){ delete o.rec; mtP(o); } })(); }catch(e){}
 // Directo de Renfe (se guarda 25 s para no pedirlo a cada toque)
 var MT_PROXY='https://xoftsdupynwhzxsiusox.supabase.co/functions/v1/renfe-directo';
 function mtPide(url){ var ctl=window.AbortController?new AbortController():null, to=setTimeout(function(){ if(ctl) ctl.abort(); },9000);
@@ -38166,7 +38218,7 @@ function mtComprobarLlegada(n, vueltas){ if(!MT.auto||MT.n!==num(n)||!mtSiguient
     var s=mtSiguiente(n); MT.n=s.n; MT.hoja=false; pinta(); mtCargaDet(s.n,pinta); mtComprobarLlegada(s.n,(vueltas||0)+1); }); }
 window.mtAbrir=function(n, propio){ var auto=!!propio; if(!n){ n=mtElegido(); auto=!!n; } MT.auto=auto; MT.n=n?num(n):''; MT.vista=n?'tren':'buscar'; ov().classList.add('on'); pinta(); mtCargaLive(pinta); if(n) mtCargaDet(n,pinta); if(n&&auto) mtComprobarLlegada(n,0);
   clearInterval(MT.timer); MT.timer=setInterval(function(){ if(!ov().classList.contains('on')) return clearInterval(MT.timer); MT.liveT=0; mtCargaLive(pinta); if(MT.vista==='tren'&&MT.n){ MT.det[MT.n]&&(MT.det[MT.n].t=0); mtCargaDet(MT.n,pinta); } },30000); if(n&&!auto) mtReciente(n); };
-window.mtCerrar=function(){ ov().classList.remove('on'); clearInterval(MT.timer); quitaMapa(); mtTarjeta(); };
+window.mtCerrar=function(){ ov().classList.remove('on'); clearInterval(MT.timer); quitaMapa(); MT.n=''; MT.q=''; MT.vista='buscar'; MT.auto=false; MT.hoja=false; mtTarjeta(); }; // al cerrar se olvida el tren mirado
 window.mtBusca=function(v){ var n=num(v), c=document.getElementById('mt-res'); if(!c) return; if(n.length<3){ c.innerHTML=''; return; }
   var I=mtInfo(n), vv=mtVivo(n);
   c.innerHTML='<button class="mt-tr on" onclick="mtAbrir(\''+n+'\')"><div><b>Tren '+esc(n)+'</b><small>'+(I.sal?esc(I.sal)+(I.hS?' '+I.hS:'')+' → '+esc(I.lle)+(I.hL?' '+I.hL:''):vv?'En circulación ahora':'Toca para ver')+'</small></div>'+chipRet(n)+'</button>'; };
@@ -38174,9 +38226,9 @@ function filaTren(x){ var I=mtInfo(x); return '<button class="mt-tr" onclick="mt
 window.pinta=pinta; function pinta(){
   var o=ov(), h='<div class="mt-in"><div class="mt-barra"><button class="mt-back" onclick="'+(MT.vista==='tren'?'MT_volver()':'mtCerrar()')+'">← Volver</button>'+(MT.vista==='tren'?'<button class="mt-otro" onclick="MT_otro()">🔁 Otro tren</button>':'')+'</div>';
   if(MT.vista==='buscar'){
-    var hoy=mtHoy(), rec=(mtG().rec||[]).filter(function(x){ return !hoy.some(function(y){ return y.n===x; }); });
+    var hoy=mtHoy(), rec=[];
     h+='<div class="mt-tit">¿Qué tren buscas?</div><form class="mt-busca" onsubmit="event.preventDefault();MT_ir();return false"><input id="mt-num" class="mt-inp" inputmode="numeric" enterkeyhint="search" placeholder="Nº de tren" oninput="mtBusca(this.value)"><button type="submit">Buscar</button></form><div id="mt-res"></div>'+
-      (hoy.length?'<div class="mt-lbl">MIS TRENES DE HOY</div>'+hoy.map(function(x){ return filaTren(x.n); }).join(''):'<div class="mt-aviso">📅 <b>Hoy no tienes tren en tu calendario.</b> Escribe el número del tren que quieras ver.</div>')+
+      (hoy.length?'<div class="mt-lbl">MIS TRENES DE HOY</div>'+hoy.map(function(x){ return filaTren(x.n); }).join(''):(mtDelCambio(hoyK())?'<div class="mt-aviso">🔄 <b>Con tu cambio, hoy no tienes tren.</b> Escribe el número del tren que quieras ver.</div>':'<div class="mt-aviso">📅 <b>Hoy no tienes tren en tu calendario.</b> Escribe el número del tren que quieras ver.</div>'))+
       (rec.length?'<div class="mt-lbl">ÚLTIMOS QUE MIRASTE</div>'+rec.map(filaTren).join(''):'')+estado();
     o.innerHTML=h+'</div>'; quitaMapa(); var i=document.getElementById('mt-num'); if(i&&MT.q){ i.value=MT.q; mtBusca(MT.q); } return;
   }
@@ -39542,7 +39594,7 @@ function agtEntender(texto, ctx, ultima){
   else if(/ (porque|por que) /.test(T) && / (ojo|choca|chocaria|sale|salia|no puede|no encaja|aviso) /.test(T)) q.accion = 'porque';
   else if(/ (no me sirve|no me vale|ninguno|ninguna|no me gusta|no me convence|nada de eso) /.test(T)) q.accion = 'nosirve';
   else if(/^ (mas|mas opciones|otras|otros|ver mas|ensename mas|muestrame mas|siguientes|mas por favor|alguna mas|hay mas) $/.test(T) || / (mas opciones|ver mas|ensename mas|muestrame mas) /.test(T)) q.accion = 'mas';
-  else if(/ con quien (voy|viajo|trabajo|estoy|coincido|me toca|salgo|vuelvo|hago) / .test(T)) q.accion = 'conquien';
+  else if(/ con quien(es)? (voy|viajo|trabajo|estoy|coincido|me toca|salgo|vuelvo|hago|he viajado|he ido|voy a viajar) / .test(T)) q.accion = 'conquien';
   else if(q.tren && !cambio && !yoW) q.accion = 'quientren'; // un número de tren sin pedir cambio = quién va en ese tren
   else if(/ (vacaciones) /.test(T) && (/ mis vacaciones | tengo vacaciones | estoy de vacaciones | me tocan /.test(T) && !quien)) q.accion = 'misvacaciones';
   else if(/ vacaciones /.test(T)) q.accion = 'vacaciones';
@@ -39751,7 +39803,7 @@ function agtRango(q, ctx){
   return [1, ctx.nDias];
 }
 function agtResponderVacaciones(q, ctx){
-  if(q.mesNombrado && q.mesNombrado!==ctx.mes) return 'Las vacaciones las miro en el Horario General que tengo cargado (<b>'+AGT.MESES[ctx.mes-1]+'</b>). Para '+AGT.MESES[q.mesNombrado-1]+', cambia el mes arriba en Compañeros y vuelve a preguntarme 😉';
+  if(q.mesNombrado && q.mesNombrado!==ctx.mes) return 'Las vacaciones las miro en el Horario General que tengo cargado (<b>'+AGT.MESES[ctx.mes-1]+'</b>). Para '+AGT.MESES[q.mesNombrado-1]+', no tengo su Horario General subido (solo miro el mes anterior, el actual y el siguiente) 😉';
   var r = agtRango(q, ctx), lista = [];
   ctx.personas.forEach(function(p){
     var ds = []; for(var d=r[0]; d<=r[1]; d++){ var c = p.dias[d]; if(c && (c.cod==='FE'||c.cod==='CP'||c.cod==='V'||c.cod==='VAC')) ds.push(d); }
@@ -39870,7 +39922,30 @@ function agtResponderMisVacaciones(q, ctx){
   if(!vac.length) return agtR('En '+AGT.MESES[ctx.mes-1]+' no tienes vacaciones en el Horario General 🙃');
   return agtR('Tus vacaciones de '+AGT.MESES[ctx.mes-1]+': <b>'+agtTramos(vac).map(agtTramoTxt).join(', ')+'</b> 🏖️ ¡Que las disfrutes'+(agtNombrePila()?', '+agtEsc(agtNombrePila()):'')+'!');
 }
+// NUEVO — Confirmado por Alex: «¿con quién viajo todo el mes / en enero?» → todos los compañeros con los
+// que coincides en algún tren del mes, cuántas veces y qué días (no solo un día).
+function agtConQuienMes(q, ctx){
+  var yo = ctx.yo, por = {}, nTrenes = 0;
+  for(var d=1; d<=ctx.nDias; d++){
+    var c = yo.dias[d]; if(!c || c.tipo!=='tren') continue;
+    c.trenes.forEach(function(tr){ nTrenes++;
+      ctx.personas.forEach(function(p){ if(p===yo || !p.dias[d] || p.dias[d].tipo!=='tren') return;
+        if(!p.dias[d].trenes.some(function(x){ return x.num===tr.num; })) return;
+        var e = por[p.nombre] || (por[p.nombre] = {p:p, dias:[], trenes:{}});
+        if(e.dias.indexOf(d)===-1) e.dias.push(d); e.trenes[tr.num] = 1; }); }); }
+  var mesTxt = AGT.MESES[ctx.mes-1];
+  if(!nTrenes) return agtR('En <b>'+mesTxt+'</b> no tienes ningún tren en el Horario General, así que no coincides con nadie 😉');
+  var L = Object.keys(por).map(function(k){ return por[k]; }).sort(function(a,b){ return b.dias.length-a.dias.length || String(a.p.nombre).localeCompare(String(b.p.nombre)); });
+  if(!L.length) return agtR('En <b>'+mesTxt+'</b> no coincides en ningún tren con nadie de tu base 🤷');
+  var h = '<div class="agt-txt">En <b>'+mesTxt+'</b> viajas con <b>'+L.length+'</b> compañeros 🚆 (de más a menos veces):</div>';
+  L.forEach(function(e){ h += '<div class="agt-txt">• <b>'+agtEsc(agtNombreCorto(e.p.nombre))+'</b> · '+e.dias.length+(e.dias.length===1?' día':' días')+' <i>('+e.dias.sort(function(a,b){return a-b;}).join(', ')+' · tren '+Object.keys(e.trenes).map(agtEsc).join(', ')+')</i></div>'; });
+  var top = L[0];
+  return agtR(h + agtExplica('Lo he mirado en el Horario General de '+mesTxt+': los días que tienes tren, quién lleva tu mismo número de tren.'), ['¿Con quién voy el '+top.dias[0]+'?']);
+}
 function agtResponderConQuien(q, ctx){
+  var Tm = ' '+agtNorm(q.texto||'')+' ';
+  if(q.mesOtro) return agtR('Ahora tengo cargado el Horario General de <b>'+AGT.MESES[ctx.mes-1]+'</b>. Para '+AGT.MESES[q.mesOtro-1]+', no tengo su Horario General subido (solo miro el mes anterior, el actual y el siguiente) 😉');
+  if(!q.dias.length && !q.finde && / (todo el mes|todo este mes|este mes|en el mes|del mes|el mes|mes entero|en todo el mes|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre) /.test(Tm)) return agtConQuienMes(q, ctx);
   var d = agtDia1(q, ctx), yo = ctx.yo;
   if(!d) return agtR('¿De qué día? Por ejemplo «¿con quién voy el jueves?»');
   var c = yo.dias[d];
@@ -39886,7 +39961,7 @@ function agtResponderConQuien(q, ctx){
   return agtR(h.replace(/<\/div>$/, agtExplica('Lo he mirado en el Horario General: mismo día ('+ctx.diaTxt(d)+') y mismo número de tren que tú.')+'</div>'), ['¿Qué tengo el '+d+'?']);
 }
 function agtResponderQuienTren(q, ctx){
-  if(q.mesOtro) return agtR('Ahora tengo cargado el Horario General de <b>'+AGT.MESES[ctx.mes-1]+'</b>. Para '+AGT.MESES[q.mesOtro-1]+', cambia el mes arriba en Compañeros y vuelve a preguntarme 😉');
+  if(q.mesOtro) return agtR('Ahora tengo cargado el Horario General de <b>'+AGT.MESES[ctx.mes-1]+'</b>. Para '+AGT.MESES[q.mesOtro-1]+', no tengo su Horario General subido (solo miro el mes anterior, el actual y el siguiente) 😉');
   var n = q.tren, dias = q.dias.length ? q.dias : null, lista = [];
   ctx.personas.forEach(function(p){
     for(var d=1; d<=ctx.nDias; d++){
@@ -40392,6 +40467,7 @@ window.agtIaUrl = agtIaUrl;
 
 /* ── Pantalla del chat ── */
 var _agtCtx = null, _agtUltima = null;
+window.agtRefrescarCtx = function(){ _agtCtx = agtContexto(); return _agtCtx; };
 function agtAbrir(){
   var ctx = agtContexto();
   var ov = document.getElementById('agt-ov');
@@ -42949,7 +43025,7 @@ window.diaOpciones=function(k, solo){ try{ cerrar();
   try{ var d=new Date(k+'T12:00:00'); f=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}); }catch(e){}
   h+='<div class="dop-t">Opciones del día</div>'+(f?'<div class="dop-d">'+f+'</div>':'');
   h+='<div class="dop-l">TURNOS</div>';
-  h+=it('🔄','Solicitar cambio','Prepara el correo para pedir el cambio',function(){ abrirCambio(); });
+  h+=it('🔄','Cambio de turno','Pedir un cambio o cambiar el tipo del turno',function(){ abrirCambio(); });
   h+=it('➕','Añadir otro turno','',function(){ guardarTurnoExtra(); });
   if(TRAB.test(tipo)||tipo==='descanso') h+=it('📋','Copiar turno','A otros días',function(){ abrirCopiarTurno(k); });
   if(solo){
@@ -42976,5 +43052,95 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') cerrar(); 
 })();
 </script>
 
+<script>
+/* ═══ NUEVO — Arriba: se quita «💬 Ayuda» (lo hace Mi agente) y «🍽️ Servicios» pasa a ser animado (Alex, con maqueta) ═══
+   · El botón de Ayuda se oculta; su contenido (los pasos del Tutorial y el WhatsApp de Alex) ahora lo da Mi agente:
+     «¿cómo apunto un retraso?» → los mismos pasos; si no entiende la pregunta → botón de WhatsApp.
+   · Servicios: campana dorada con la tapa que se levanta y vapor. Abre lo mismo que antes y conserva su globito.
+   · El Tutorial sigue en Ajustes → Ayuda y Conceptos. Todo en try/catch. */
+(function(){
+if(window.__icoTop) return; window.__icoTop=true;
+var SV="<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"> <defs><radialGradient id=\"ID_pl\" cx=\"40%\" cy=\"35%\" r=\"70%\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\".6\" stop-color=\"#E2E8F0\"/><stop offset=\"1\" stop-color=\"#94A3B8\"/></radialGradient> <linearGradient id=\"ID_cl\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FDE68A\"/><stop offset=\".45\" stop-color=\"#F59E0B\"/><stop offset=\"1\" stop-color=\"#B45309\"/></linearGradient></defs> <g class=\"sv-vapor\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linecap=\"round\" opacity=\".85\"><path class=\"v1\" d=\"M24 30 q-3 -5 0 -9 q3 -4 0 -8\"/><path class=\"v2\" d=\"M32 28 q-3 -5 0 -9 q3 -4 0 -8\"/><path class=\"v3\" d=\"M40 30 q-3 -5 0 -9 q3 -4 0 -8\"/></g> <ellipse cx=\"32\" cy=\"50\" rx=\"25\" ry=\"6.5\" fill=\"url(#ID_pl)\"/><ellipse cx=\"32\" cy=\"49\" rx=\"17\" ry=\"3.6\" fill=\"#CBD5E1\"/> <g class=\"sv-tapa\"><path d=\"M11 47 Q11 24 32 24 Q53 24 53 47 Z\" fill=\"url(#ID_cl)\"/><path d=\"M17 42 Q18 30 28 27\" stroke=\"#fff\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\".55\"/><rect x=\"9\" y=\"45.5\" width=\"46\" height=\"4\" rx=\"2\" fill=\"#B45309\"/><circle cx=\"32\" cy=\"21.5\" r=\"3.6\" fill=\"url(#ID_cl)\"/></g> </svg>", n=0;
+try{ var st=document.createElement('style'); st.textContent=".sv-tapa{transform-origin:53px 47px;animation:svTapa 3.2s ease-in-out infinite}@keyframes svTapa{0%,55%,100%{transform:rotate(0) translateY(0)}68%,85%{transform:rotate(-24deg) translateY(-3px)}}.sv-vapor path{opacity:0;animation:svVap 3.2s ease-in-out infinite}.sv-vapor .v2{animation-delay:.15s}.sv-vapor .v3{animation-delay:.3s}@keyframes svVap{0%,62%{opacity:0;transform:translateY(4px)}75%{opacity:.9}95%,100%{opacity:0;transform:translateY(-6px)}}.ch-b1{animation:chB1 2.6s ease-in-out infinite;transform-origin:30px 44px}@keyframes chB1{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px) rotate(-2deg)}}.ch-b2{animation:chB2 2.6s ease-in-out infinite;transform-origin:44px 26px}@keyframes chB2{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(2px) scale(.94)}}.ch-b1 circle{animation:chDot 1.2s ease-in-out infinite}.ch-b1 .d2{animation-delay:.15s}.ch-b1 .d3{animation-delay:.3s}@keyframes chDot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}.ch-b1 circle,.sv-vapor path{transform-box:fill-box}"+'#hbtn-servicios.sv-on{background:linear-gradient(135deg,#3B2A10,#1F2937)!important;border:1.5px solid #F59E0B!important;position:relative;overflow:visible}#hbtn-servicios .sv-h{display:block;width:28px;height:28px;pointer-events:none}#hbtn-servicios .sv-h svg{width:100%;height:100%;overflow:visible}@media (prefers-reduced-motion:reduce){.sv-tapa,.sv-vapor path{animation:none}}'; document.head.appendChild(st); }catch(e){}
+function ponIconos(){ try{
+  var c=document.getElementById('hbtn-chatbot'); if(c&&c.style.display!=='none') c.style.display='none';
+  var s=document.getElementById('hbtn-servicios'); if(s&&!s.classList.contains('sv-on')){ n++;
+    var badge=document.getElementById('hbtn-servicios-badge');
+    s.classList.add('sv-on'); s.innerHTML='<span class="sv-h">'+SV.replace(/ID_/g,'sv'+n+'_')+'</span>'; if(badge) s.appendChild(badge); }
+}catch(e){} }
+ponIconos(); setInterval(ponIconos, 1500);
+// Mi agente: preguntas de «cómo se usa la app» → pasos del Tutorial; si no entiende → WhatsApp de Alex
+function norm(t){ return ' '+String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ')+' '; }
+var COMO=/ (como|donde) (se |puedo |tengo que |hay que )?(apunt|hag|hace|pong|pone|registr|met|anad|añad|borr|elimin|quit|copi|compart|sub|carg|activ|desactiv|edit|us[oa]r? |configur|export|descarg|guard|pid|pedi|solicit|marc|pinch|import|cre[oa]|busc|encuentr|cambi[oa]r? (el )?tipo)/;
+function pasos(t){ try{
+  if(typeof TUTORIAL_TEMAS==='undefined') return null;
+  // Puntuación propia: raíz de cada palabra (copio→copi), y el título vale el triple
+  var VAC=(typeof CHATBOT_PALABRAS_VACIAS!=='undefined')?CHATBOT_PALABRAS_VACIAS:[];
+  var ws=norm(t).trim().split(' ').filter(function(w){ return w.length>2&&VAC.indexOf(w)<0&&!/^(donde|puedo|tengo|hay|app|aplicacion|trenturnos)$/.test(w); })
+    .map(function(w){ return w.length>5?w.slice(0,w.length-2):w.length>4?w.slice(0,4):w; });
+  if(!ws.length) return null;
+  var esAdm=(typeof perfilAdminActual!=='undefined'&&perfilAdminActual&&perfilAdminActual.rol==='admin'), tm=null, mx=0;
+  TUTORIAL_TEMAS.forEach(function(x){ if(x.admin&&!esAdm) return; var ti=norm(x.titulo), tx=norm(x.pasos.join(' ')).replace(/<[^>]*>/g,' '), p=0;
+    // Los verbos y palabras genéricas (registrar, turno, día, cambiar, cargar…) no bastan para elegir un tema
+    ws.forEach(function(w){ var gen=/^(regi|regist|turn|turno|dia|dias|camb|cambi|carg|pon|pong|hag|hac|apun|apunt|met|sub|ver|uso|usa|activ|mis?|una?|los|las)$/.test(w);
+      if(!gen&&ti.indexOf(w)>=0) p+=3; else if(tx.indexOf(' '+w)>=0) p+=1; else if(!gen&&w.length>=5) p-=2; }); if(p>mx){ mx=p; tm=x; } });
+  if(!tm||mx<3) return null;
+  var h='<div class="agt-txt"><b>'+(tm.ico||'📖')+' '+tm.titulo+'</b></div>'+tm.pasos.map(function(p,i){ return '<div class="agt-txt" style="display:flex;gap:8px"><b style="color:#A78BFA;flex:none">'+(i+1)+'.</b><span>'+p+'</span></div>'; }).join('')
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="agt-ver" onclick="agtCerrar();setTimeout(function(){try{goP(\'ajustes\');abrirTutorial();}catch(e){}},200)" style="border:1.5px solid #7C3AED;background:none;color:#E9D5FF;border-radius:10px;padding:7px 10px;font:inherit;font-weight:800;cursor:pointer">📖 Ver el tutorial</button>'+wa(t,true)+'</div>';
+  return h; }catch(e){ return null; } }
+function wa(t,peq){ try{ var num=(typeof WHATSAPP_SOPORTE!=='undefined'&&WHATSAPP_SOPORTE)||'66660753771';
+  return '<a href="https://wa.me/'+num+'?text='+encodeURIComponent('Hola, tengo una duda con TrenTurnos: '+t)+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:7px 10px;font-weight:800;text-decoration:none;'+(peq?'border:1.5px solid #16A34A;color:#86EFAC':'background:#16A34A;color:#fff')+'">💬 Escribir a Alex por WhatsApp</a>'; }catch(e){ return ''; } }
+function E(s){ return typeof agtEsc==='function'?agtEsc(s):String(s).replace(/[<>&]/g,''); }
+var _prev=window.agtEnviar||(typeof agtEnviar==='function'?agtEnviar:null);
+if(_prev){ window.agtEnviar=async function(texto){ try{
+    var inp=document.getElementById('agt-inp'), t=(texto!=null?texto:(inp&&inp.value)||'').trim();
+    if(t && COMO.test(norm(t))){ var h=pasos(t);
+      if(!h) h='<div class="agt-txt">No tengo los pasos de eso en el tutorial 🤔 Mira el tutorial completo o pregúntaselo a Alex:</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="agtCerrar();setTimeout(function(){try{goP(\'ajustes\');abrirTutorial();}catch(e){}},200)" style="border:1.5px solid #7C3AED;background:none;color:#E9D5FF;border-radius:10px;padding:7px 10px;font:inherit;font-weight:800;cursor:pointer">📖 Ver el tutorial</button>'+wa(t,false)+'</div>';
+      if(inp) inp.value=''; agtBurbuja('yo',E(t)); var b=agtBurbuja('ia',h); try{ b.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} return; }
+    var r=await _prev.apply(this, arguments);
+    // ¿No lo ha entendido? → ofrecer WhatsApp
+    try{ var bs=document.querySelectorAll('#agt-chat .agt-msg.ia'), u=bs[bs.length-1];
+      if(t&&u&&/no la he pillado|lo intento de otra forma|me ha fallado al mirarlo/i.test(u.innerText||'')&&!u.querySelector('a[href*="wa.me"]')) u.insertAdjacentHTML('beforeend','<div class="agt-txt" style="margin-top:8px">¿No es eso? Pregúntaselo a Alex:</div><div style="margin-top:4px">'+wa(t,false)+'</div>'); }catch(e){}
+    return r; }catch(e){ return _prev.apply(this, arguments); } };
+  try{ agtEnviar=window.agtEnviar; }catch(e){} }
+})();
+</script>
+
+<script>
+/* ═══ NUEVO — Confirmado por Alex: Mi agente carga el mes que le digas («horario de Lucía de enero»,
+   «¿con quién viajo en noviembre?»), si es el mes anterior, el actual o el siguiente y está subido. ═══ */
+(function(){
+  var prev = window.agtEnviar; if(typeof prev!=='function') return;
+  window.agtEnviar = async function(texto){
+    try{
+      var inp = document.getElementById('agt-inp');
+      var tx = (texto!=null ? texto : (inp && inp.value) || '');
+      var t = ' '+agtNorm(tx)+' ', m = 0;
+      AGT.MESES.forEach(function(n, i){ if(new RegExp('\\b'+n+'\\b').test(t)) m = i+1; });
+      if(/ setiembre /.test(t)) m = 9;
+      var B = (typeof BASES!=='undefined') && BASES.global, ma = B && B.mesAnio;
+      // Si no dices mes pero sí un día («¿con quién voy el 3?») y estaba mirando otro mes, se vuelve al mes actual.
+      var hoyI = new Date().getFullYear()*12 + new Date().getMonth()+1;
+      var vuelve = !m && ma && (ma.anio*12+ma.mes)!==hoyI
+        && /\b(\d{1,2}|hoy|manana|pasado|lunes|martes|miercoles|jueves|viernes|sabado|domingo|finde)\b/.test(t);
+      if(vuelve){ var hy = new Date(); m = hy.getMonth()+1; }
+      if(m && ma && m!==ma.mes && typeof _hgMesesSelector==='function'){
+        var cand = _hgMesesSelector().filter(function(x){ return x.mes===m; })[0];
+        if(cand){
+          if(typeof toast==='function') toast('📅 Miro el Horario General de '+AGT.MESES[m-1]+'…');
+          var ok = await cargarHorarioGlobalDesdeAdmin(cand);
+          if(ok){
+            if(window.agtRefrescarCtx) agtRefrescarCtx();
+            try{ hgPintarSelectorMes(); }catch(e){}
+            var sub = document.getElementById('agt-sub'); if(sub) sub.textContent = sub.textContent.replace(/· [a-z]+$/, '· '+AGT.MESES[m-1]);
+          }
+        }
+      }
+    }catch(e){ console.log('Mi agente (mes):', e); }
+    return prev.apply(this, arguments);
+  };
+  try{ agtEnviar = window.agtEnviar; }catch(e){}
+})();
+</script>
 </body>
 </html>
