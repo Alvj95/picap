@@ -3863,6 +3863,95 @@ window.NAV_HASTA = '01-06';
 })();
 </script>
 <!-- PANTALLA G:FIN -->
+<!-- AÑO NUEVO:INICIO — Confirmado por Alex (con maqueta): del 31 de diciembre al 6 de enero la pantalla de inicio es la
+     de Año Nuevo: la hoja del 31 de diciembre sale volando, aparece la de enero (dorada), fuegos, confeti,
+     «¡Feliz 20XX!», «Próspero año nuevo a bordo» y un tren con pancarta. Sin sonido. Si algo falla, se queda la de siempre. -->
+<style>
+#g-st.ny{overflow:hidden}
+#g-st .ny-cf{position:absolute;top:-12px;width:6px;height:10px;border-radius:1.5px;opacity:.95;animation:nyCae linear infinite}
+@keyframes nyCae{0%{transform:translateY(-20px) rotate(0)}100%{transform:translateY(680px) rotate(720deg)}}
+#g-st .ny-fw{position:absolute;width:4px;height:4px;margin:-2px}
+#g-st .ny-fw i{position:absolute;left:0;top:0;width:4px;height:4px;border-radius:50%;opacity:0;box-shadow:0 0 6px currentColor;background:currentColor;animation:nyEx 1.6s ease-out infinite}
+@keyframes nyEx{0%{opacity:0;transform:translate(0,0) scale(.4)}8%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.6)}}
+#g-st .ny-fl{position:absolute;width:3px;height:40px;margin-left:-1.5px;background:linear-gradient(#fff,transparent);border-radius:2px;opacity:0;animation:nySube 1.6s ease-out infinite}
+@keyframes nySube{0%{opacity:0;transform:translateY(160px)}5%{opacity:.9}28%{opacity:.9;transform:translateY(0)}32%,100%{opacity:0;transform:translateY(0)}}
+#g-st .ny-cal{position:absolute;left:105px;top:118px;width:150px;height:150px;perspective:600px}
+#g-st .ny-pg{position:absolute;left:0;right:0;top:0;min-height:140px;background:#F8FAFC;border-radius:16px;box-shadow:0 14px 30px rgba(0,0,0,.45);overflow:hidden;text-align:center;transform-origin:50% 0;color:#0F172A}
+#g-st .ny-pg .h{height:36px;color:#fff;font-weight:900;font-size:13px;line-height:36px;letter-spacing:2px}
+#g-st .ny-pg .n{font-weight:900;font-size:64px;line-height:1;margin-top:10px;letter-spacing:-2px}
+#g-st .ny-pg .d{font-weight:800;font-size:11px;letter-spacing:2px;color:#64748B;margin:6px 0 10px}
+#g-st .ny-pg .t{margin:0 10px 10px;border-radius:10px;padding:6px 4px;font-size:12px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#g-st .ny-old .h{background:#DC2626}
+#g-st .ny-new .t{opacity:0;animation:nyFade .3s ease-out 1.5s forwards}
+#g-st .ny-new .h{background:linear-gradient(90deg,#B45309,#F59E0B,#FDE68A,#F59E0B,#B45309);background-size:200% 100%;animation:nyOro 2.4s linear infinite;color:#1C1204}
+@keyframes nyOro{to{background-position:-200% 0}}
+#g-st .ny-old{z-index:2;animation:nyArranca 1s cubic-bezier(.5,0,.75,0) .9s forwards}
+@keyframes nyArranca{0%{transform:none}40%{transform:rotateX(-35deg) translateY(4px) rotate(-3deg)}100%{transform:rotateX(-90deg) translateY(420px) rotate(-28deg);opacity:0}}
+#g-st .ny-gorro{position:absolute;right:-22px;top:-30px;width:64px;z-index:3;opacity:0;transform:rotate(18deg);animation:nyPop .5s cubic-bezier(.2,1.6,.4,1) 1.7s forwards}
+@keyframes nyPop{0%{opacity:0;transform:rotate(18deg) scale(.2)}100%{opacity:1;transform:rotate(18deg) scale(1)}}
+#g-st .ny-brillo{position:absolute;left:50%;top:188px;width:260px;height:260px;margin:-130px;border-radius:50%;background:radial-gradient(circle,rgba(253,224,71,.38),transparent 65%);opacity:0;animation:nyFade .8s ease-out 1.6s forwards}
+#g-st .ny-feliz{position:absolute;top:298px;left:0;right:0;text-align:center;font-weight:900;font-size:44px;line-height:1.05;letter-spacing:.5px;white-space:nowrap;
+  background:linear-gradient(100deg,#FDE68A 0%,#F59E0B 30%,#FFF7D6 45%,#F59E0B 60%,#FDE68A 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 12px rgba(245,158,11,.45));opacity:0;transform:scale(.6);animation:nyZoom .6s cubic-bezier(.2,1.5,.4,1) 1.9s forwards,nyBrilla 2.5s linear 2.5s infinite}
+@keyframes nyZoom{to{opacity:1;transform:scale(1)}}
+@keyframes nyBrilla{to{background-position:-250% 0}}
+#g-st .ny-sub{position:absolute;top:352px;left:0;right:0;text-align:center;font-weight:800;font-size:15px;color:#E0F2FE;opacity:0;animation:nyFade .6s ease-out 2.3s forwards}
+#g-st .ny-sub b{color:#FCD34D}
+#g-st .ny-logo{position:absolute;top:420px;left:0;right:0;text-align:center;font-weight:900;font-size:34px;letter-spacing:-.5px;opacity:0;animation:nyFade .6s ease-out 2.6s forwards}
+#g-st .ny-logo b{color:#F59E0B}
+#g-st .ny-leg{position:absolute;top:466px;left:0;right:0;text-align:center;font-weight:700;font-size:12px;color:#94A3B8;opacity:0;animation:nyFade .6s ease-out 2.8s forwards}
+@keyframes nyFade{to{opacity:1}}
+#g-st .ny-via{position:absolute;left:0;right:0;top:588px;height:3px;background:linear-gradient(90deg,transparent,#334155 15%,#334155 85%,transparent)}
+#g-st .ny-tren{position:absolute;top:548px;left:-260px;display:flex;align-items:flex-end;gap:4px;animation:nyPasa 3.6s linear 1.1s forwards}
+@keyframes nyPasa{to{transform:translateX(640px)}}
+#g-st .ny-tren .loc{font-size:40px;line-height:1;transform:scaleX(-1)}
+#g-st .ny-tren .pan{background:linear-gradient(90deg,#F59E0B,#FDE68A,#F59E0B);color:#1C1204;font-weight:900;font-size:12px;padding:5px 10px;border-radius:8px;margin-bottom:10px;white-space:nowrap;box-shadow:0 0 14px rgba(245,158,11,.6)}
+@media (prefers-reduced-motion: reduce){#g-st.ny *{animation:none!important}#g-st .ny-old,#g-st .ny-fw,#g-st .ny-fl,#g-st .ny-cf,#g-st .ny-tren{display:none}
+  #g-st .ny-gorro,#g-st .ny-brillo,#g-st .ny-feliz,#g-st .ny-sub,#g-st .ny-logo,#g-st .ny-leg{opacity:1;transform:none}#g-st .ny-gorro{transform:rotate(18deg)}}
+</style>
+<script>
+window.NY_DESDE='12-31'; window.NY_HASTA='01-06';
+(function(){
+  try{
+    if(window.LUTO_ACTIVO) return;
+    var st=document.getElementById('g-st'); if(!st) return;
+    var hoy=new Date(), md=('0'+(hoy.getMonth()+1)).slice(-2)+'-'+('0'+hoy.getDate()).slice(-2);
+    if(!(md>=window.NY_DESDE || md<=window.NY_HASTA)) return;
+    var MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+    var DIA=['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
+    var enDic=hoy.getMonth()===11, Y=enDic?hoy.getFullYear()+1:hoy.getFullYear();
+    var nueva=enDic?new Date(Y,0,1):hoy, vieja=new Date(Y-1,11,31);
+    // el turno de hoy (como en la pantalla de siempre), solo si la hoja nueva es hoy
+    var tt=''; try{ var tv=JSON.parse(localStorage.getItem('tv5')||'{}')||{}, k=hoy.getFullYear()+'-'+('0'+(hoy.getMonth()+1)).slice(-2)+'-'+('0'+hoy.getDate()).slice(-2), t=tv[k];
+      if(!enDic&&t&&t.tipo){ var ti=t.tipo, c='#1D4ED8', x='';
+        if(ti==='reserva'){ x='🧳 Reserva'+((t.reservaHoraToma||t.hF)?' '+(t.reservaHoraToma||t.hF):''); c='#7C3AED'; }
+        else if(ti==='descanso'||ti==='dop'){ x='😌 Día libre'; c='#16A34A'; }
+        else if(ti==='vacaciones'){ x='🏖️ Vacaciones'; c='#0891B2'; }
+        else if(ti==='baja'){ x='🩺 Baja'; c='#64748B'; }
+        else if(t.hF){ x='🚆 Turno '+t.hF; }
+        else if(ti==='vuelta-pernocta'||ti==='pernocta3-intermedio'){ x='🌙 Pernocta'; c='#4338CA'; }
+        if(x) tt='<div class="t" style="background:'+c+'">'+x+'</div>'; } }catch(e){}
+    var C=['#F59E0B','#FDE68A','#EC4899','#38BDF8','#A78BFA','#4ADE80','#F8FAFC'], cf='', fw='';
+    for(var i=0;i<46;i++) cf+='<b class="ny-cf" style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+C[i%C.length]+';animation-duration:'+(3+Math.random()*3).toFixed(1)+'s;animation-delay:-'+(Math.random()*6).toFixed(1)+'s;width:'+(4+Math.random()*4).toFixed(1)+'px"></b>';
+    [[70,110,0,'#F59E0B'],[290,95,.5,'#EC4899'],[180,70,1.0,'#38BDF8'],[60,230,1.4,'#A78BFA'],[300,250,.8,'#4ADE80'],[200,120,1.9,'#FDE68A']].forEach(function(f){
+      fw+='<div class="ny-fl" style="left:'+f[0]+'px;top:'+f[1]+'px;animation-delay:'+(f[2]-.45)+'s"></div><div class="ny-fw" style="left:'+f[0]+'px;top:'+f[1]+'px;color:'+f[3]+'">';
+      for(var k2=0;k2<18;k2++){ var a=k2/18*Math.PI*2, r=46+Math.random()*16; fw+='<i style="--x:'+(Math.cos(a)*r).toFixed(1)+'px;--y:'+(Math.sin(a)*r+14).toFixed(1)+'px;animation-delay:'+f[2]+'s"></i>'; }
+      fw+='</div>'; });
+    var gorro='<svg class="ny-gorro" viewBox="0 0 64 64"><defs><linearGradient id="nyg" x1="0" x2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset=".5" stop-color="#EC4899"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs><path d="M12 56 L32 6 L52 56 Z" fill="url(#nyg)"/><path d="M19 38 L45 38 M15 48 L49 48 M24 26 L40 26" stroke="#FDE68A" stroke-width="3" stroke-dasharray="3 5" stroke-linecap="round"/><circle cx="32" cy="6" r="6" fill="#FDE68A"/><rect x="8" y="52" width="48" height="8" rx="4" fill="#FDE68A"/></svg>';
+    var html='<div class="ny-brillo"></div>'+fw+'<div class="ny-cal">'
+      +'<div class="ny-pg ny-new"><div class="h">'+MES[nueva.getMonth()]+'</div><div class="n">'+nueva.getDate()+'</div><div class="d">'+DIA[nueva.getDay()]+' · '+Y+'</div>'+tt+'</div>'
+      +'<div class="ny-pg ny-old"><div class="h">DICIEMBRE</div><div class="n">31</div><div class="d">'+DIA[vieja.getDay()]+' · '+(Y-1)+'</div></div>'+gorro+'</div>'
+      +'<div class="ny-feliz">¡Feliz '+Y+'!</div><div class="ny-sub">Próspero año nuevo <b>a bordo</b> 🚆✨</div>'
+      +'<div class="ny-logo">Tren<b>Turnos</b></div><div class="ny-leg">🥂 Que este año todos tus trenes lleguen a su hora</div>'
+      +'<div class="ny-via"></div><div class="ny-tren"><div class="pan">🎉 FELIZ '+Y+' 🎉</div><div class="loc">🚄</div></div>'+cf;
+    st.innerHTML=html; st.classList.add('ny'); window.ANIO_NUEVO_ACTIVO=true;
+    try{ var pn=st.querySelector('.ny-new'), po=st.querySelector('.ny-old'); if(pn&&po&&pn.offsetHeight) po.style.height=pn.offsetHeight+'px'; }catch(e){} // la hoja vieja tapa entera a la nueva
+    var reducir=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if(!reducir) window.__splashHasta=Date.now()+4300; // deja ver «¡Feliz año!» y el tren antes de entrar
+  }catch(e){ /* si algo falla, se queda la pantalla de siempre */ }
+})();
+</script>
+<!-- AÑO NUEVO:FIN -->
 <script>
 // NUEVO — "Ding-dong-ding" de megafonía de tren al entrar, mientras se ve
 // la pantalla de inicio (sonido propio, creado con Web Audio, sin
@@ -19247,9 +19336,13 @@ function renderStats(){
   // antes no se contaban en ningún total porque no existían en este objeto.
   // Ahora se suman directamente al contador de 'ordinario' — son días de
   // trabajo real, igual que pedías, sin tocar cómo se guardan en TV[].
+  // NUEVO — Confirmado por Alex: los contadores cuentan lo que HICISTE (si hay un cambio con un compañero, el turno
+  // del cambio). Las horas y el dinero (calculateEarnings) siguen con tu turno original: es lo que cobras.
+  var _nCb=0;
   ks.forEach(function(k){
     var t=TV[k];
     if(!t) return;
+    try{ var _cbT=(typeof ttCambioDia==='function')?ttCambioDia(k):null; if(_cbT){ _nCb++; t=_cbT; } }catch(_e){}
     if(t.tipo==='vuelta-pernocta' || t.tipo==='pernocta3-intermedio'){
       ct.ordinario++;
     } else if(ct[t.tipo]!==undefined){
@@ -19294,7 +19387,8 @@ function renderStats(){
     return '<div class="sc" style="border-color:'+x.c+'33"><div class="sc-i">'+x.i+'</div>'
       +'<div class="sc-v" style="color:'+x.c+'">'+x.v+'</div>'
       +'<div class="sc-l">'+x.l+'</div></div>';
-  }).join('');
+  }).join('')
+  + (_nCb?'<div style="grid-column:1/-1;font-size:11.5px;font-weight:700;color:var(--amber2);text-align:center;margin:-2px 0 2px">🔄 Incluye '+_nCb+(_nCb===1?' día':' días')+' con cambio de turno con compañeros (cuenta lo que hiciste)</div>':'');
   // ── BLOQUE DOP ANUAL — integrado en Stats ──
   var dopY = contarDOPAnio(y);
   var dopPct = Math.round((dopY.total / dopY.max) * 100);
@@ -22015,7 +22109,7 @@ function renderTarjetaTurno(turno, k, esExtra, idxExtra){
   // (que siguen mostrando lo que trabajaste), solo añade el aviso de
   // que este bloque no computa en los contadores.
   if(t.turno_referencia_externa){
-    var tipoServicioLbl = {idaVuelta:'Ida y Vuelta', pernocta2:'Pernocta 2 días', pernocta3:'Pernocta 3 días'}[t.tipoServicio] || '';
+    var tipoServicioLbl = {idaVuelta:'Ida y Vuelta', pernocta2:'Pernocta 2 días', pernocta3:'Pernocta 3 días', dosDias:'2 días seguidos', secuencia:'Secuencia de 4 días'}[t.tipoServicio] || '';
     rows += '<div style="display:flex;align-items:center;gap:8px;padding:9px 14px;'
       + 'background:rgba(245,158,11,.1);border-bottom:1px solid var(--div)">'
       + '<span style="font-size:14px">🔄</span>'
@@ -22045,7 +22139,7 @@ function renderTarjetaTurno(turno, k, esExtra, idxExtra){
     (t.tramos || t.dias || []).forEach(function(d, idx){
       var trenTxt = d.tren ? '🚆 #'+d.tren : '';
       var rutaTxt = (d.estacionInicio||d.estacionFinal) ? (d.estacionInicio||'—')+' → '+(d.estacionFinal||'—') : '';
-      var horaTxt = (d.horaInicio&&d.horaFinal) ? d.horaInicio+' – '+d.horaFinal : '';
+      var horaTxt = (d.horaInicio||d.horaFinal) ? (d.horaInicio||'—')+' – '+(d.horaFinal||'—') : '';
       var valorTxt = [trenTxt, rutaTxt, horaTxt].filter(Boolean).join(' · ');
       var etiqueta = d.etiqueta || ('DÍA '+(idx+1));
       if(valorTxt) rows += fila(etiqueta, valorTxt, 'var(--tx)');
@@ -22226,7 +22320,7 @@ function renderAccordionTurno(turno, k, esExtra, idxExtra, abiertoPorDefecto, ti
         + '<div style="font-size:14px;font-weight:800;color:var(--tx)">'+(t.hF||'—')+' – '+(t.hL||'—')+'</div></div>';
     }
   } else if(t.turno_referencia_externa){
-    var tipoServicioLbl = {idaVuelta:'Ida y Vuelta', pernocta2:'Pernocta 2 días', pernocta3:'Pernocta 3 días'}[t.tipoServicio] || '';
+    var tipoServicioLbl = {idaVuelta:'Ida y Vuelta', pernocta2:'Pernocta 2 días', pernocta3:'Pernocta 3 días', dosDias:'2 días seguidos', secuencia:'Secuencia de 4 días'}[t.tipoServicio] || '';
     cuerpo += '<div style="display:flex;align-items:center;gap:8px;padding:9px 0;'
       + 'border-bottom:1px solid var(--div);margin-bottom:8px">'
       + '<span style="font-size:14px">🔄</span>'
@@ -41537,7 +41631,11 @@ function datos(anio){
   D.base=baseC;
   function tramo(sal,lle,k){ var a=ciudad(sal), b=ciudad(lle); if(!b) return; D.viajes++; D.km+=km(a,b);
     if(baseC&&b.n!==baseC.n){ var d=D.dest[b.n]||(D.dest[b.n]={n:b.n, lon:b.lon, lat:b.lat, pais:b.pais, v:0, noches:0, mes:+k.slice(5,7)}); d.v++; if(b.pais==='fr') D.fr++; else if(b.pais==='pt') D.ptg++; if(D.orden.indexOf(b.n)<0) D.orden.push(b.n); } }
+  // NUEVO — Confirmado por Alex: viajes, destinos, pernoctas, km, madrugones y trenes cuentan lo que hiciste (el turno
+  // del cambio con un compañero). Las horas y el dinero siguen con tu turno original.
+  D.cambios=0;
   ks.forEach(function(k){ var t=T[k]; if(!t) return;
+    try{ var cbT=(typeof ttCambioDia==='function')?ttCambioDia(k):null; if(cbT){ D.cambios++; t=cbT; } }catch(e){}
     if(TRAB[t.tipo]){ D.dias++;
       if(t.tipo!=='pernocta3-intermedio'){ if(t.sal&&t.lle) tramo(t.sal,t.lle,k); if(t.sal2&&t.lle2) tramo(t.sal2,t.lle2,k); }
       var m=min(t.hF); if(m!=null&&m<360&&t.tipo!=='pernocta3-intermedio') D.madr++;
@@ -42831,6 +42929,9 @@ function suDia(c,p,k){ var d=dtDe(k); if(!c||d.getFullYear()!==c.anio||d.getMont
   return {nada:true}; }
 function suTxt(s){ if(s.sin) return '<span style="color:#64748B">No tengo su horario de ese mes</span>'; if(s.nada) return '<span style="color:#64748B">Sin dato</span>';
   if(s.libre) return '<b>'+E(s.txt)+'</b>';
+  // NUEVO — cada tren con su tramo y sus horas (las que no se encuentran salen «—»)
+  try{ var T=tramosDe(s); if(T.length) return T.map(function(t,j){ return (T.length>1?'<span style="color:#94A3B8">'+(j===0?'Ida':j===T.length-1?'Vuelta':'Tren '+(j+1))+'</span> ':'')+'<b>'+E(t.n)+'</b> '+E(t.sal||'—')+' → '+E(t.lle||'—')
+    +'<br><span style="color:#94A3B8">'+E(t.hS||'—')+'–'+E(t.hL||'—')+'</span>'; }).join('<br>'); }catch(e){}
   return '<b>'+E(s.nums.join(' / '))+'</b>'+(s.ruta.length?' '+E(s.ruta.map(nomEst).join(' → ')):'')+(s.ci?'<br><span style="color:#94A3B8">'+E(s.ci)+'–'+E(s.co)+'</span>':''); }
 // ── Hoja ──
 function ov(){ var o=document.getElementById('cb-ov'); if(!o){ o=document.createElement('div'); o.id='cb-ov'; o.className='tmw-ov'; o.style.zIndex='9991';
@@ -42849,6 +42950,8 @@ function paso1(){ var v=C.viaje, t=v.t;
    +op(C.quien==='comp','🤝','Un compañero (cambio de turno)','Informativo: <span style="font-weight:800;color:#FDE68A">cobras tu turno original</span>.','cbQuien(\'comp\')');
   if(C.quien==='comp') c+='<div class="tmw-lbl">¿QUÉ HABÉIS CAMBIADO?</div>'
    +op(C.que==='viaje',v.n>1?'🌙':'📅',C.emp==='trab'?'Este viaje · '+(v.n>1?'pernocta de '+v.n+' días':'ida y vuelta'):'Este día',C.emp==='trab'?viajeTxt:diaTxt(v.k0)+' (si su turno es pernocta, te aviso)'+(v.n>1?'. <span style="font-weight:800;color:#F8FAFC">Es pernocta</span>: cambio sus días juntos.':''),'cbQue(\'viaje\')')
+   // NUEVO — Confirmado por Alex: 2 días seguidos (p. ej. dos ida y vuelta el 28 y el 29), en un solo cambio
+   +op(C.que==='dos','📆','2 días seguidos',diaTxt(C.k)+' y '+diaTxt(masDias(C.k,1))+' (cada día con su ida y su vuelta).','cbQue(\'dos\')')
    +op(C.que==='sec','🗓️','Secuencia completa · 4 días','Del '+largoTxt(v.k0)+' al '+largoTxt(masDias(v.k0,3))+'.','cbQue(\'sec\')');
   var ok=C.quien==='emp'||(C.quien==='comp'&&C.que);
   hoja('🔄 Me han cambiado el tren', largoTxt(C.k).toUpperCase(), 1, c,
@@ -42860,7 +42963,7 @@ function paso2(){ var c0=ctx(), b='';
   if(!c0) b='<div class="tmw-warn">Para buscar al compañero necesito el <b>Horario General</b> de tu base. Ábrelo una vez en <b>Compañeros</b> con tu matrícula y vuelve aquí.</div>';
   else { b='<div class="tmw-lbl">¿CON QUIÉN HAS CAMBIADO?</div><div class="tmw-fld"><span style="font-size:16px">🔎</span><input id="cb-busca" placeholder="Escribe su nombre o apellido" value="'+E(C.busca)+'" oninput="cbBusca(this.value)" autocomplete="off"></div><div id="cb-res"></div>'; }
   b+='<div class="tmw-mini">¿No lo encuentras? Puedes escribir sus trenes a mano.</div>';
-  hoja(C.que==='sec'?'🗓️ Secuencia completa':'🤝 Cambio con un compañero', (C.que==='sec'?'4 DÍAS DESDE EL ':'')+largoTxt(C.viaje.k0).toUpperCase(), 2, b,
+  hoja(C.que==='sec'?'🗓️ Secuencia completa':C.que==='dos'?'📆 2 días seguidos':'🤝 Cambio con un compañero', C.que==='dos'?(diaTxt(C.k)+' Y '+diaTxt(masDias(C.k,1))).toUpperCase():(C.que==='sec'?'4 DÍAS DESDE EL ':'')+largoTxt(C.viaje.k0).toUpperCase(), 2, b,
     '<button class="tmw-b s" onclick="cbAtras1()">← Atrás</button><button class="tmw-b s" onclick="cbMano()">✍️ A mano</button>');
   if(c0){ cbBusca(C.busca); setTimeout(function(){ var i=document.getElementById('cb-busca'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },60); } }
 window.cbAtras1=function(){ paso1(); };
@@ -42878,13 +42981,18 @@ window.cbMano=function(){ try{ cbCerrar(); var v=C.viaje;
   if(C.p){ var el=document.getElementById('reg-interc-nombre'); if(el) el.value=C.p.nombre; var m=document.getElementById('reg-interc-mat'); if(m) m.value=C.p.id||''; }
   }catch(e){ console.log('cb',e); } };
 function diasDe(){ var v=C.viaje, c0=ctx(), dias=v.dias.slice(), aviso='';
+  if(C.que==='dos') v={k0:C.k, n:2, dias:[C.k, masDias(C.k,1)], t:v.t}, dias=v.dias.slice();
   if(C.que==='sec'){ dias=[0,1,2,3].map(function(i){ return masDias(v.k0,i); }); return {dias:dias, aviso:''}; }
   // Este viaje: también los días del viaje del compañero
   var extra={};
   v.dias.forEach(function(k){ var s=suDia(c0,C.p,k); if(s.v){ s.v.dias.forEach(function(d){ extra[c0.anio+'-'+p2(c0.mes)+'-'+p2(d)]=1; }); } });
   Object.keys(extra).forEach(function(k){ if(dias.indexOf(k)<0) dias.push(k); }); dias.sort();
   if(dias.length!==v.dias.length){ var nom=String(C.p.nombre).split(',').pop().trim().split(' ')[0]||'Tu compañero';
-    var su=Object.keys(extra).sort(); aviso='⚠️ Ojo: tu viaje ocupa '+(v.n===1?'1 día':v.n+' días')+', pero el de <b>'+E(nom)+'</b> ocupa '+(su.length===1?'1 día':su.length+' días')+' ('+su.map(diaTxt).join(', ')+'). Marca los días que de verdad cambiáis.'; }
+    var su=Object.keys(extra).sort();
+    // NUEVO — Confirmado por Alex: si lo suyo es una pernocta más larga que tu viaje, se dice claro que se han cogido sus días
+    if(su.length>v.n) aviso='⚠️ Su turno es una <b>pernocta de '+su.length+' días</b> ('+su.map(diaTxt).join(' y ')+'): he cogido '+(su.length===2?'los dos':'todos')+'. Desmarca alguno si no lo cambiáis.';
+    else aviso='⚠️ Ojo: tu viaje ocupa '+(v.n===1?'1 día':v.n+' días')+', pero el de <b>'+E(nom)+'</b> ocupa '+(su.length===1?'1 día':su.length+' días')+' ('+su.map(diaTxt).join(', ')+'). Marca los días que de verdad cambiáis.'; }
+  if(!aviso&&C.que==='dos'){ var su2=Object.keys(extra).sort(); if(su2.length>1) aviso='🌙 Su turno es una <b>pernocta</b> ('+su2.map(diaTxt).join(' y ')+'): se guarda como pernocta.'; }
   return {dias:dias, aviso:aviso}; }
 function paso3(){ var c0=ctx(), D=diasDe(), nom=E(C.p.nombre); C.dias=D.dias; C.marca={}; D.dias.forEach(function(k){ var s0=suDia(c0,C.p,k); C.marca[k]=!(s0.nada||s0.sin); });
   var filas=D.dias.map(function(k){ var s=suDia(c0,C.p,k), ya=((typeof TV2!=='undefined'&&TV2[k])||[]).some(function(r){ return r&&r.turno_referencia_externa; });
@@ -42893,22 +43001,131 @@ function paso3(){ var c0=ctx(), D=diasDe(), nom=E(C.p.nombre); C.dias=D.dias; C.
    +'<div class="tmw-lbl">CAMBIAS CON</div><div class="tmw-op sel" style="cursor:default"><b>'+nom+'</b></div>'
    +'<div class="tmw-lbl">TÚ HARÁS SUS TRENES</div><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:#64748B;font-size:10px;font-weight:900"><td></td><td>DÍA</td><td>TU TURNO</td><td></td><td>EL SUYO</td></tr>'+filas+'</table>'
    +'<div class="tmw-warn" style="margin-top:12px">🤝 Informativo: en el calendario verás <b>sus trenes</b> con la etiqueta <b>🔄 Cambio</b>. <b>Tus horas y tu nómina siguen con tu turno original.</b></div>';
-  hoja(C.que==='sec'?'🗓️ Secuencia completa':'🤝 Cambio con un compañero', 'REVISA Y GUARDA', 3, b,
+  hoja(C.que==='sec'?'🗓️ Secuencia completa':C.que==='dos'?'📆 2 días seguidos':'🤝 Cambio con un compañero', 'REVISA Y GUARDA', 3, b,
     '<button class="tmw-b s" onclick="cbAtras2()">← Atrás</button><button class="tmw-b p" onclick="cbGuardar()">✅ Guardar el cambio</button>'); }
 window.cbAtras2=function(){ paso2(); };
 window.cbMarca=function(k,v){ C.marca[k]=!!v; };
+// NUEVO — Confirmado por Alex: separar la ida y la vuelta (y cada tren) del turno del compañero, y buscar la hora
+// de salida y de llegada de cada tren por su número en lo que ya tiene la app: «Estaciones y Horarios» (SF), tu
+// propio calendario y las fichas de Servicios. Si no la encuentra, no se inventa nada: la toma es la salida de la ida,
+// el deje la llegada de la vuelta, y lo demás queda vacío («—»).
+function nT(x){ return String(x||'').replace(/\D/g,'').replace(/^0+/,''); }
+function nE(x){ return norm(x).replace(/\b(estacion|de|del|la|el)\b/g,' ').replace(/\s+/g,' ').trim(); }
+function mismaEst(a,b){ a=nE(a); b=nE(b); if(!a||!b) return false; return a===b||a.indexOf(b)===0||b.indexOf(a)===0||a.split(' ')[0]===b.split(' ')[0]; }
+var _SEC=null;
+function fichasSrv(){ if(_SEC) return _SEC; _SEC={}; try{ var H=window.SERVICIOS_HTML||'', a=H.indexOf('var SECUENCIAS={'); if(a>=0){ var b=H.indexOf('\n};',a); _SEC=new Function('return '+H.slice(a+15,b+2))()||{}; } }catch(e){ _SEC={}; } return _SEC; }
+function infoTren(n, sal, lle){ n=nT(n); if(!n) return null; var r=null;
+  function ok(o){ return o&&(o.hS||o.hL); }
+  try{ (typeof SF!=='undefined'&&SF||[]).some(function(x){ if(!x) return false;
+    if(nT(x.numTren)===n){ r={sal:x.sal||'', lle:x.lle||'', hS:x.hF||'', hL:x.hL||'', de:'tus horarios'}; return ok(r); }
+    if(nT(x.numTrenVuelta)===n){ r={sal:x.sal2||x.lle||'', lle:x.lle2||'', hS:x.hF2||'', hL:x.hL2||'', de:'tus horarios'}; return ok(r); }
+    return false; }); }catch(e){}
+  if(ok(r)) return r; r=null;
+  try{ Object.keys(typeof TV!=='undefined'&&TV||{}).sort().reverse().some(function(k){ var t=TV[k]; if(!t) return false;
+    if(nT(t.numTren)===n&&(t.hF||t.hL)){ r={sal:t.sal||'', lle:t.lle||'', hS:t.hF||'', hL:t.hL||'', de:'tu calendario'}; return true; }
+    if(nT(t.numTrenVuelta)===n&&(t.hF2||t.hL2)){ r={sal:t.sal2||t.lle||'', lle:t.lle2||'', hS:t.hF2||'', hL:t.hL2||'', de:'tu calendario'}; return true; }
+    return false; }); }catch(e){}
+  if(ok(r)) return r; r=null;
+  // En la ficha, solo la hora de las paradas que coinciden con tu tramo (si no coincide, esa hora no se pone)
+  try{ var S=fichasSrv()[n], P=S&&S.paradas; if(P&&P.length>1){ var i0=sal?-1:0, i1=lle?-1:P.length-1;
+      if(sal) P.forEach(function(p,i){ if(i0<0&&i<P.length-1&&mismaEst(p[0],sal)) i0=i; });
+      if(lle) P.forEach(function(p,i){ if(i>Math.max(i0,0)&&mismaEst(p[0],lle)) i1=i; });
+      if(i0>=0||i1>=0) r={sal:i0>=0?P[i0][0]:'', lle:i1>=0?P[i1][0]:'', hS:i0>=0?(P[i0][1]||''):'', hL:i1>=0?(P[i1][1]||''):'', de:'la ficha de Servicios'}; } }catch(e){}
+  return ok(r)?r:null; }
+// Reparte la ruta del Horario General (p. ej. BCN-MAD-BCN) entre sus trenes y pone las horas de cada uno
+function tramosDe(s){ var nums=s.nums.map(function(x){ return x.replace(/ .*$/,''); }).filter(Boolean), ru=(s.ruta||[]).map(nomEst), L=[];
+  if(!nums.length) return L; var m=nums.length;
+  for(var i=0;i<m;i++){ var a='', b='';
+    if(ru.length===m+1){ a=ru[i]; b=ru[i+1]; }
+    else if(m===1){ a=ru[0]||''; b=ru[ru.length-1]||''; }
+    else if(ru.length>=2){ if(i===0){ a=ru[0]; b=ru[1]; } else if(i===m-1){ a=ru.length>2?ru[ru.length-2]:ru[1]; b=ru[ru.length-1]; } }
+    L.push({n:nums[i], sal:a, lle:b, hS:'', hL:''}); }
+  // Si solo hay 2 trenes y más de 3 estaciones: la vuelta sale de donde llegó la ida
+  if(m===2&&ru.length>3){ L[0].lle=ru[1]; L[1].sal=ru[1]; }
+  L.forEach(function(t){ var inf=infoTren(t.n,t.sal,t.lle); if(!inf) return;
+    t.hS=inf.hS||''; t.hL=inf.hL||''; t.de=inf.de; if(!t.sal) t.sal=inf.sal; if(!t.lle) t.lle=inf.lle; });
+  if(!L[0].hS&&s.ci) L[0].hS=s.ci; if(!L[m-1].hL&&s.co) L[m-1].hL=s.co;
+  for(var j=1;j<m;j++) if(!L[j].sal&&L[j-1].lle) L[j].sal=L[j-1].lle;
+  if(m===2&&L[0].lle) L[1].sal=L[0].lle; // ida y vuelta: la vuelta sale de donde llegó la ida
+  return L; }
+// Pone en el registro del cambio la ida, la vuelta y cada tren con sus horas
+function ponTramos(dd, s, pre, varios){ var T=tramosDe(s); if(!T.length) return false;
+  if(s.fbIni&&!T[0].sal) T[0].sal=s.fbIni; if(s.fbFin&&!T[T.length-1].lle) T[T.length-1].lle=s.fbFin;
+  var t0=T[0], tU=T[T.length-1];
+  dd.numTren=t0.n||null; dd.numTrenVuelta=T.length>1?tU.n:null; dd.companeroTren=t0.n||null;
+  // Como tus turnos: sal/lle/hF/hL = ida; sal2/lle2/hF2/hL2 = vuelta (así lo leen Mi tren y los retrasos)
+  dd.sal=t0.sal||null; dd.lle=t0.lle||null; dd.hF=t0.hS||null; dd.hL=t0.hL||null;
+  if(T.length>1){ dd.sal2=tU.sal||null; dd.lle2=tU.lle||null; dd.hF2=tU.hS||null; dd.hL2=tU.hL||null; }
+  else { delete dd.sal2; delete dd.lle2; delete dd.hF2; delete dd.hL2; }
+  dd.tomaCompanero=s.ci||null; dd.dejeCompanero=s.co||null;
+  dd.trenes={ida:dd.numTren, vuelta:dd.numTrenVuelta};
+  dd.tramos=T.map(function(t,j){ return {etiqueta:pre+(T.length===1?(varios?'Tren':'Ida y vuelta'):j===0?'Ida':j===T.length-1?'Vuelta':'Tren '+(j+1)), tren:t.n, estacionInicio:t.sal||null, estacionFinal:t.lle||null, horaInicio:t.hS||null, horaFinal:t.hL||null}; });
+  dd.tramosV2=true; return true; }
+// NUEVO — Confirmado por Alex: los cambios que ya estaban guardados se ponen al día solos (ida y vuelta separadas
+// y horas de cada tren). Solo toca los registros de «cambio con un compañero» (nunca tu turno ni otros registros).
+// Con el Horario General de ese mes saca la ruta completa; si no lo tiene, usa lo guardado y las horas por número
+// de tren, y lo vuelve a intentar cuando el Horario General de ese mes esté cargado.
+function migrarCambios(){ try{ if(typeof TV2==='undefined'||!TV2) return 0; var c0=ctx(), n=0, pend=0;
+  Object.keys(TV2).forEach(function(k){ (TV2[k]||[]).forEach(function(dd){
+    if(!dd||!dd.cambioConCompanero||!dd.turno_referencia_externa||dd.tramosV2||dd.companeroTeniaDescanso||!(dd.numTren||dd.numTrenVuelta)) return;
+    var d=dtDe(k), s=null, tr0=(dd.tramos||[])[0]||{}, m=String(tr0.etiqueta||'').match(/^Día (\d+)/), pre=m?'Día '+m[1]+' · ':'';
+    if(c0&&d.getFullYear()===c0.anio&&d.getMonth()+1===c0.mes&&dd.companeroMatricula){
+      var p=(c0.personas||[]).filter(function(x){ return String(x.id)===String(dd.companeroMatricula); })[0];
+      if(p){ var s0=suDia(c0,p,k); if(s0&&s0.tren) s=s0; } }
+    if(s){ if(ponTramos(dd,s,pre,!!m)) n++; return; }
+    pend++; if(dd.tramosFb) return;
+    var nums=String(tr0.tren||[dd.numTren,dd.numTrenVuelta].filter(Boolean).join(' / ')).split('/').map(function(x){ return x.trim(); }).filter(Boolean);
+    var fb={tren:true, nums:nums, ci:dd.tomaCompanero||tr0.horaInicio||dd.hF||'', co:dd.dejeCompanero||tr0.horaFinal||dd.hL||'', ruta:nums.length===1?[tr0.estacionInicio||dd.sal||'',tr0.estacionFinal||dd.lle||''].filter(Boolean):[], fbIni:tr0.estacionInicio||dd.sal||'', fbFin:tr0.estacionFinal||dd.lle||''};
+    if(ponTramos(dd,fb,pre,!!m)){ dd.tramosV2=false; dd.tramosFb=true; n++; } }); });
+  if(n){ saveTV2(); try{ renderCal(); renderDiaArea(); }catch(e){} }
+  return pend; }catch(e){ console.log('cb mig',e); return 0; } }
+window.cbMigrarCambios=migrarCambios;
+(function(){ var vueltas=0; function paso(){ vueltas++; var pend=migrarCambios(); if(pend&&vueltas<240) setTimeout(paso,15000); }
+  setTimeout(paso,3000); })();
+window.cbTramosDe=tramosDe; window.cbInfoTren=infoTren;
+// NUEVO — Confirmado por Alex: el turno que de verdad hiciste un día con cambio (para Stats y «Mi año»).
+// Devuelve un turno «de mentira» solo para contar (nunca se guarda) o null si ese día no hay cambio.
+window.ttCambioDia=function(k){ try{ var r=cambioDe(k); if(!r) return null;
+  if(cbLibreDe(r)) return {tipo:String(r.cambioLibre||'').toUpperCase()==='R'?'reserva':'descanso', _cambio:r};
+  var per=/pernocta/.test(r.tipoServicio||''), mismo=function(x){ return ((TV2[x]||[]).some(function(o){ return o&&o.cambioGrupo&&o.cambioGrupo===r.cambioGrupo; })); };
+  var ant=per&&r.cambioGrupo&&mismo(masDias(k,-1)), sig=per&&r.cambioGrupo&&mismo(masDias(k,1));
+  var t={tipo:ant?(sig?'pernocta3-intermedio':'vuelta-pernocta'):'ordinario', sal:r.sal||null, lle:r.lle||null, sal2:r.sal2||null, lle2:r.lle2||null,
+    hF:r.tomaCompanero||r.hF||null, hL:r.hL||null, hL2:r.dejeCompanero||r.hL2||null, numTren:r.numTren||null, numTrenVuelta:r.numTrenVuelta||null, _cambio:r};
+  if(per&&!ant) t.modo=r.tipoServicio==='pernocta3'?'pernocta3':'pernocta';
+  return t; }catch(e){ return null; } };
+// Tarjeta «🔄 Cambios del mes» en Stats y nota de que lo que cobras sigue con tu turno original
+function suTurnoTxt(r){ if(cbLibreDe(r)) return String(r.cambioLibre||'').toUpperCase()==='R'?'reserva':'libre';
+  return [r.numTren,r.numTrenVuelta].filter(Boolean).map(E).join(' / ')||'su turno'; }
+function tuTurnoTxt(k){ var t=(typeof TV!=='undefined'&&TV[k])||null; if(!t) return 'nada';
+  if(LIBRE[t.tipo]) return LIBRE[t.tipo].toLowerCase();
+  var tr=[t.numTren,t.numTrenVuelta].filter(Boolean).map(E).join(' / '); return tr||E(t.tipo||'turno'); }
+function statsCambios(){ try{ ['cb-stats-card','cb-stats-nota'].forEach(function(id){ var x=document.getElementById(id); if(x) x.remove(); });
+  if(typeof statsM==='undefined') return; var y=statsM.getFullYear(), m=statsM.getMonth()+1, pre=y+'-'+p2(m)+'-';
+  var ks=Object.keys(TV2||{}).filter(function(k){ return k.indexOf(pre)===0&&cambioDe(k); }).sort(); if(!ks.length) return;
+  var grupos=[], porG={}; ks.forEach(function(k){ var r=cambioDe(k), g=r.cambioGrupo||k; if(!porG[g]){ porG[g]={r:r, dias:[]}; grupos.push(porG[g]); } porG[g].dias.push(k); });
+  var gente={}; grupos.forEach(function(G){ var n=String(G.r.companeroNombre||'').split(',').pop().trim().split(' ')[0]||'compañero'; gente[n]=1; });
+  var filas=grupos.map(function(G){ var nom=String(G.r.companeroNombre||'').split(',').pop().trim().split(' ')[0]||'compañero';
+    return G.dias.map(function(k,i){ var r=cambioDe(k);
+      return '<button onclick="_nominaIrAFecha&&_nominaIrAFecha(\''+k+'\')" style="display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--div);padding:8px 2px;color:var(--tx);font:inherit;cursor:pointer">'
+        +'<b style="min-width:52px">'+diaTxt(k)+'</b><span style="flex:1;font-size:12.5px">diste <b>'+tuTurnoTxt(k)+'</b> → hiciste <b>'+suTurnoTxt(r)+'</b>'+(i===0?' <span style="color:var(--tx2)">con '+E(nom)+'</span>':'')+'</span><span style="color:var(--tx2)">›</span></button>'; }).join(''); }).join('');
+  var sg=document.getElementById('sg'); if(!sg) return;
+  sg.insertAdjacentHTML('afterend','<div id="cb-stats-card" style="background:var(--s1);border:1.5px solid rgba(245,158,11,.35);border-radius:16px;padding:12px 14px;margin:10px 0">'
+    +'<div style="font-size:11px;font-weight:900;letter-spacing:.8px;color:var(--amber2)">🔄 CAMBIOS DEL MES</div>'
+    +'<div style="font-size:13px;margin:4px 0 6px"><b>'+grupos.length+(grupos.length===1?' cambio':' cambios')+'</b> · '+ks.length+(ks.length===1?' día':' días')+' · con '+Object.keys(gente).map(E).join(', ')+'</div>'+filas
+    +'<div style="font-size:11px;color:var(--tx2);margin-top:6px">Toca un día para verlo en el calendario.</div></div>');
+  var cs=document.getElementById('cs-box'); if(cs) cs.insertAdjacentHTML('beforebegin','<div id="cb-stats-nota" style="font-size:11.5px;font-weight:700;color:var(--tx2);background:var(--s1);border:1px dashed var(--div);border-radius:12px;padding:8px 11px;margin:8px 0">💶 Calculado con tus <b>turnos originales</b>: los cambios con compañeros no cambian lo que cobras.</div>');
+}catch(e){ console.log('cb stats',e); } }
+var _cbRS=window.renderStats; if(typeof _cbRS==='function') window.renderStats=function(){ var r=_cbRS.apply(this, arguments); statsCambios(); return r; };
 window.cbGuardar=function(){ try{
   var c0=ctx(), p=C.p, ks=C.dias.filter(function(k){ return C.marca[k]; }); if(!ks.length){ toast('Marca al menos un día'); return; }
-  var g='cb'+Date.now(), tipoServ=C.que==='sec'?'secuencia':(ks.length===3?'pernocta3':ks.length===2?'pernocta2':'idaVuelta');
+  // NUEVO — Confirmado por Alex: con «2 días seguidos», si los días del compañero son una pernocta, se guarda como pernocta
+  var suPern=C.que==='dos'&&ks.some(function(k){ var s0=suDia(c0,p,k); return s0&&s0.tren&&s0.v&&s0.v.dias&&s0.v.dias.length>1; });
+  var g='cb'+Date.now(), tipoServ=C.que==='sec'?'secuencia':(C.que==='dos'&&!suPern)?'dosDias':(ks.length===3?'pernocta3':ks.length===2?'pernocta2':'idaVuelta');
   ks=ks.filter(function(k){ var s=suDia(c0,p,k); return !(s.nada||s.sin); }); if(!ks.length){ toast('No tengo sus trenes de esos días: escríbelos a mano'); return; }
   ks.forEach(function(k,i){ var s=suDia(c0,p,k);
     var dd={tipo:'ordinario', notas:'Cambio con '+p.nombre, turno_referencia_externa:true, companeroNombre:p.nombre, companeroMatricula:String(p.id||''),
-      tipoServicio:tipoServ, cambioGrupo:g, cambioConCompanero:true, cambioSecuencia:C.que==='sec', tramos:[]};
-    if(s.tren){ var nums=s.nums.map(function(x){ return x.replace(/ .*$/,''); });
-      dd.numTren=nums[0]||null; dd.numTrenVuelta=nums.length>1?nums[nums.length-1]:null; dd.companeroTren=nums[0]||null;
-      dd.hF=s.ci||null; dd.hL=s.co||null; dd.sal=s.ruta.length?nomEst(s.ruta[0]):null; dd.lle=s.ruta.length?nomEst(s.ruta[s.ruta.length-1]):null;
-      dd.trenes={ida:dd.numTren, vuelta:dd.numTrenVuelta};
-      dd.tramos=[{etiqueta:ks.length>1?'Día '+(i+1):'Ida y vuelta', tren:s.nums.join(' / '), estacionInicio:dd.sal, estacionFinal:dd.lle, horaInicio:dd.hF, horaFinal:dd.hL}]; }
+      tipoServicio:tipoServ, cambioGrupo:g, cambioConCompanero:true, cambioSecuencia:C.que==='sec'||(C.que==='dos'&&!suPern), cambioDosDias:C.que==='dos', tramos:[]};
+    if(s.tren) ponTramos(dd, s, ks.length>1?'Día '+(i+1)+' · ':'', ks.length>1);
     else { dd.companeroTeniaDescanso=true; dd.cambioLibre=s.libre?(s.cod||'L'):''; dd.notas='Cambio con '+p.nombre+(s.libre?': ese día tenía '+s.txt:''); }
     if(!TV2[k]) TV2[k]=[]; TV2[k]=TV2[k].filter(function(r){ return !(r&&r.turno_referencia_externa); }); TV2[k].push(dd); });
   saveTV2(); cbCerrar(); try{ renderCal(); renderDiaArea(); }catch(e){}
